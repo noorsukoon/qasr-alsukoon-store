@@ -1,0 +1,7 @@
+{
+  "name": "متجر قصر السكون للإنارة والثريات الفاخرة",
+  "description": "متجر إلكتروني فاخر للثريات والنجف الكريستالي، الأباليك الجدارية والإنارة المعمارية مع سلة تسوق، تتبع طلبات، وحاسبة إنارة تفاعلية.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
+

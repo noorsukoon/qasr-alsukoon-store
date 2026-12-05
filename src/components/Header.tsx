@@ -283,7 +283,7 @@ export const Header: React.FC<HeaderProps> = ({
               className="flex items-center gap-1.5 text-xs text-[#c9a86a] font-mono"
             >
               <PhoneCall className="w-3.5 h-3.5" />
-              <span>{STORE_CONFIG.whatsappDisplay}</span>
+              <span dir="ltr">{STORE_CONFIG.whatsappDisplay}</span>
             </a>
           </div>
         </div>

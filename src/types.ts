@@ -11,12 +11,14 @@ export interface Product {
   color: string;
   img: string;
   images?: string[];
+  specsImg?: string;
   desc: string;
   descEn?: string;
   size: string;
   watt: string;
   temp: string;
   material: string;
+  warranty?: string;
   best?: boolean;
   badge?: string;
   fresh?: boolean;

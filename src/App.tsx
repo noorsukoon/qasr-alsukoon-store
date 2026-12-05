@@ -13,12 +13,37 @@ import { Footer } from './components/Footer';
 
 import { MessageCircle } from 'lucide-react';
 import { Product, CartItem, Order, Review, ViewMode, FilterState } from './types';
-import { PRODUCTS, INITIAL_REVIEWS } from './data/products';
+import {
+  INITIAL_REVIEWS,
+  loadProductsFromBrowser,
+  saveProductsToBrowser,
+  resetBrowserProducts,
+} from './data/products';
 import { STORE_CONFIG } from './data/config';
+import { AdminDashboard } from './components/AdminDashboard';
+
+function checkIsAdminPath(): boolean {
+  const path = window.location.pathname.replace(/\/+$/, '');
+  const hash = window.location.hash.replace(/^#\/?/, '').replace(/\/+$/, '');
+  const params = new URLSearchParams(window.location.search);
+  return (
+    path === '/admin' ||
+    hash === 'admin' ||
+    params.has('admin') ||
+    params.get('page') === 'admin'
+  );
+}
 
 export default function App() {
+  const [isAdminRoute, setIsAdminRoute] = useState<boolean>(checkIsAdminPath);
   const [lang, setLang] = useState<'ar' | 'en'>('ar');
   const [currentView, setCurrentView] = useState<ViewMode>('home');
+
+  // Live products state (synced with browser localStorage for instant preview)
+  const [{ products, hasLocalEdits }, setProductsState] = useState<{
+    products: Product[];
+    hasLocalEdits: boolean;
+  }>(() => loadProductsFromBrowser());
 
   // Persistence helpers
   const [cart, setCart] = useState<CartItem[]>(() => {
@@ -75,9 +100,31 @@ export default function App() {
 
   // Sync lang direction
   useEffect(() => {
-    document.documentElement.lang = lang;
-    document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
-  }, [lang]);
+    document.documentElement.lang = isAdminRoute ? 'ar' : lang;
+    document.documentElement.dir = isAdminRoute ? 'rtl' : lang === 'ar' ? 'rtl' : 'ltr';
+  }, [lang, isAdminRoute]);
+
+  // Listen to browser navigation (Back / Forward / Hash) and secret shortcut Ctrl+Shift+A
+  useEffect(() => {
+    const onRouteChange = () => {
+      setIsAdminRoute(checkIsAdminPath());
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === 'a') {
+        e.preventDefault();
+        window.history.pushState({}, '', '/admin');
+        setIsAdminRoute(true);
+      }
+    };
+    window.addEventListener('popstate', onRouteChange);
+    window.addEventListener('hashchange', onRouteChange);
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      window.removeEventListener('popstate', onRouteChange);
+      window.removeEventListener('hashchange', onRouteChange);
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, []);
 
   // Sync localStorage
   useEffect(() => {
@@ -224,6 +271,41 @@ export default function App() {
   const shipping = cartSubtotal >= 499 || cart.length === 0 ? 0 : 35;
   const cartGrandTotal = Number(Math.max(0, cartSubtotal + shipping).toFixed(2));
 
+  // Admin product actions
+  const handleUpdateProducts = (updated: Product[]) => {
+    const saved = saveProductsToBrowser(updated);
+    setProductsState({ products: saved, hasLocalEdits: true });
+  };
+
+  const handleResetProducts = () => {
+    const original = resetBrowserProducts();
+    setProductsState({ products: original, hasLocalEdits: false });
+  };
+
+  const handleEnterAdmin = () => {
+    window.history.pushState({}, '', '/admin');
+    setIsAdminRoute(true);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleExitAdmin = () => {
+    window.history.pushState({}, '', '/');
+    setIsAdminRoute(false);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  if (isAdminRoute) {
+    return (
+      <AdminDashboard
+        products={products}
+        hasLocalEdits={hasLocalEdits}
+        onUpdateProducts={handleUpdateProducts}
+        onResetProducts={handleResetProducts}
+        onExitAdmin={handleExitAdmin}
+      />
+    );
+  }
+
   return (
     <div className="min-h-screen flex flex-col bg-[#0c0d10] text-[#f4f2ed] selection:bg-[#c9a86a] selection:text-black">
       {/* Header */}
@@ -254,7 +336,7 @@ export default function App() {
               lang={lang}
             />
             <Catalog
-              products={PRODUCTS}
+              products={products}
               filterState={filterState}
               onFilterChange={(newFilters) => setFilterState((prev) => ({ ...prev, ...newFilters }))}
               onSelectProduct={(p) => setSelectedProduct(p)}
@@ -276,7 +358,7 @@ export default function App() {
 
         {currentView === 'catalog' && (
           <Catalog
-            products={PRODUCTS}
+            products={products}
             filterState={filterState}
             onFilterChange={(newFilters) => setFilterState((prev) => ({ ...prev, ...newFilters }))}
             onSelectProduct={(p) => setSelectedProduct(p)}
@@ -307,7 +389,7 @@ export default function App() {
       </main>
 
       {/* Footer */}
-      <Footer onNavigate={handleNavigate} lang={lang} />
+      <Footer onNavigate={handleNavigate} onOpenAdmin={handleEnterAdmin} lang={lang} />
 
       {/* Product Detail Modal */}
       <ProductModal
@@ -320,7 +402,7 @@ export default function App() {
         onAddReview={handleAddReview}
         relatedProducts={
           selectedProduct
-            ? PRODUCTS.filter((p) => p.cat === selectedProduct.cat && p.id !== selectedProduct.id)
+            ? products.filter((p) => p.cat === selectedProduct.cat && p.id !== selectedProduct.id)
             : []
         }
         onSelectRelated={(p) => setSelectedProduct(p)}

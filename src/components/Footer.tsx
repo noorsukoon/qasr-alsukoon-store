@@ -7,17 +7,19 @@ import {
   CheckCircle2, 
   Truck, 
   Award,
-  Sparkles
+  Sparkles,
+  Lock
 } from 'lucide-react';
 import { ViewMode } from '../types';
 import { STORE_CONFIG } from '../data/config';
 
 interface FooterProps {
   onNavigate: (view: ViewMode) => void;
+  onOpenAdmin?: () => void;
   lang: 'ar' | 'en';
 }
 
-export const Footer: React.FC<FooterProps> = ({ onNavigate, lang }) => {
+export const Footer: React.FC<FooterProps> = ({ onNavigate, onOpenAdmin, lang }) => {
   const isAr = lang === 'ar';
 
   return (
@@ -121,10 +123,10 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate, lang }) => {
             </ul>
           </div>
 
-          {/* Contact & Showroom (3 cols) */}
+          {/* Contact & Location (3 cols) */}
           <div className="lg:col-span-3 space-y-3">
             <h4 className="text-xs font-bold uppercase tracking-wider text-white">
-              {isAr ? 'خدمة العملاء والمعارض' : 'Showrooms & Support'}
+              {isAr ? 'خدمة العملاء والموقع' : 'Support & Location'}
             </h4>
             <div className="space-y-2.5 text-white/60">
               <a
@@ -134,21 +136,26 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate, lang }) => {
                 className="flex items-center gap-2 hover:text-[#c9a86a] transition-colors"
               >
                 <PhoneCall className="w-3.5 h-3.5 text-[#c9a86a]" />
-                <span className="font-mono">{STORE_CONFIG.whatsappDisplay}</span>
+                <span dir="ltr" className="font-mono">{STORE_CONFIG.whatsappDisplay}</span>
               </a>
               <a 
                 href={`mailto:${STORE_CONFIG.email}`}
                 className="flex items-center gap-2 hover:text-[#c9a86a] transition-colors"
               >
                 <Mail className="w-3.5 h-3.5 text-[#c9a86a]" />
-                <span className="font-mono">{STORE_CONFIG.email}</span>
+                <span dir="ltr" className="font-mono">{STORE_CONFIG.email}</span>
+              </a>
+              <a 
+                href={`mailto:${STORE_CONFIG.secondaryEmail}`}
+                className="flex items-center gap-2 hover:text-[#c9a86a] transition-colors"
+              >
+                <Mail className="w-3.5 h-3.5 text-[#c9a86a]" />
+                <span dir="ltr" className="font-mono">{STORE_CONFIG.secondaryEmail}</span>
               </a>
               <div className="flex items-start gap-2">
                 <MapPin className="w-3.5 h-3.5 text-[#c9a86a] shrink-0 mt-0.5" />
                 <span>
-                  {isAr
-                    ? 'الرياض: طريق الملك عبدالعزيز، حي الملقا | جدة: شارع التحلية'
-                    : 'Riyadh: King Abdulaziz Rd, Al-Malqa | Jeddah: Tahlia St'}
+                  {isAr ? STORE_CONFIG.locationAr : STORE_CONFIG.locationEn}
                 </span>
               </div>
             </div>
@@ -163,7 +170,20 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate, lang }) => {
                 ? 'سجل تجاري: 1010784920 · الرقم الضريبي المعتمد (VAT): 310849201900003'
                 : 'Commercial Registration: 1010784920 · VAT Number: 310849201900003'}
             </p>
-            <p>© 2026 {isAr ? 'متجر نور سكون للإنارة الفاخرة. كافة الحقوق محفوظة.' : 'Noor Sukoon Luxury Lighting. All rights reserved.'}</p>
+            <div className="flex items-center justify-center sm:justify-start gap-2">
+              <p>© 2026 {isAr ? 'متجر نور سكون للإنارة الفاخرة. كافة الحقوق محفوظة.' : 'Noor Sukoon Luxury Lighting. All rights reserved.'}</p>
+              {onOpenAdmin && (
+                <button
+                  type="button"
+                  onClick={onOpenAdmin}
+                  title={isAr ? 'بوابة الإدارة' : 'Admin Portal'}
+                  aria-label={isAr ? 'بوابة الإدارة' : 'Admin Portal'}
+                  className="p-1 rounded text-white/25 hover:text-[#c9a86a] transition-colors"
+                >
+                  <Lock className="w-3 h-3" />
+                </button>
+              )}
+            </div>
           </div>
 
           {/* Payment Method Badges */}

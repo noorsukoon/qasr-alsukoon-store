@@ -9,6 +9,9 @@
     "old": 650,
     "color": "ذهبي",
     "img": "/products/Qa.jpg",
+    "images": [
+      "/products/Qa.jpg"
+    ],
     "desc": "ثريا كلاسيكية فاخرة بشيد قماشي أنيق وتدليات كريستال نقية تمنح المجلس حضوراً راقياً وتوزيعاً متوازناً للضوء.",
     "size": "قطر 85 سم × ارتفاع 70 سم",
     "watt": "24 واط LED",
@@ -27,6 +30,9 @@
     "old": 480,
     "color": "أسود",
     "img": "/products/zq.jpg",
+    "images": [
+      "/products/zq.jpg"
+    ],
     "desc": "خطوط لولبية كريستالية انسيابية تتدلى منها كرات زجاجية مضيئة، تضفي على الصالة والمجالس إضاءة بانورامية ساحرة.",
     "size": "قطر 50 سم × ارتفاع 120 سم",
     "watt": "28 واط LED",
@@ -45,6 +51,9 @@
     "old": 420,
     "color": "فضي",
     "img": "/products/Pq.jpg",
+    "images": [
+      "/products/Pq.jpg"
+    ],
     "desc": "حلقات كريستالية متداخلة ومضيئة تشبه شريطاً متدفقاً من الضوء النقي، مناسبة فوق طاولات الطعام والصالات الحديثة.",
     "size": "طول 80 سم × ارتفاع 45 سم",
     "watt": "32 واط LED",
@@ -62,6 +71,9 @@
     "old": 390,
     "color": "ذهبي",
     "img": "/products/Oq.jpg",
+    "images": [
+      "/products/Oq.jpg"
+    ],
     "desc": "شريط ذهبي انسيابي بتموجات ضوئية متدرجة فوق سطح طاولة الطعام، يمنح الجلسة دفئاً ورقياً ملحوظاً.",
     "size": "طول 120 سم × ارتفاع قابل للتعديل",
     "watt": "24 واط LED",
@@ -79,6 +91,9 @@
     "old": 350,
     "color": "أسود",
     "img": "/products/Yq.jpg",
+    "images": [
+      "/products/Yq.jpg"
+    ],
     "desc": "حلقتان هندسيتان متوازيتان بإضاءة محيطية ناعمة لغرف المعيشة والمجالس المودرن.",
     "size": "قطر 60 سم + 40 سم",
     "watt": "30 واط LED",
@@ -95,6 +110,9 @@
     "old": 370,
     "color": "ذهبي",
     "img": "/products/hq.jpg",
+    "images": [
+      "/products/hq.jpg"
+    ],
     "desc": "تصميم بيضاوي راقٍ يدمج بين حلقة علوية وحلقات سفلية كريستالية تتلألأ فوق السفرة.",
     "size": "طول 100 سم × عرض 35 سم",
     "watt": "26 واط LED",
@@ -111,6 +129,9 @@
     "old": 320,
     "color": "أسود",
     "img": "/products/un.jpg",
+    "images": [
+      "/products/un.jpg"
+    ],
     "desc": "خط أفقي مائل بتعرج نحتي خفيف يوزع الضوء بطول كاونتر المطبخ أو طاولة الطعام الطويلة.",
     "size": "طول 110 سم × ارتفاع 150 سم",
     "watt": "22 واط LED",
@@ -127,6 +148,9 @@
     "old": 270,
     "color": "أبيض",
     "img": "/products/bq.jpg",
+    "images": [
+      "/products/bq.jpg"
+    ],
     "desc": "إنارة خطية مباشرة فوق كاونتر التحضير وطاولة الإفطار بإضاءة ناصعة غير مجهدة للعين.",
     "size": "طول 120 سم × 5 سم",
     "watt": "20 واط LED",
@@ -143,6 +167,9 @@
     "old": 250,
     "color": "أبيض",
     "img": "/products/Mq.jpg",
+    "images": [
+      "/products/Mq.jpg"
+    ],
     "desc": "ثلاث مكعبات هندسية معلقة بارتفاعات متدرجة مزودة بلمبات إديسون دافئة فوق طاولة الطعام الدائرية.",
     "size": "قطر القاعدة 30 سم × ارتفاع 120 سم",
     "watt": "3 × E27 LED",
@@ -163,8 +190,8 @@
       "/products/pendant_cylinder_crystal_gold_main.jpg",
       "/products/pendant_cylinder_crystal_gold_1.jpg",
       "/products/pendant_cylinder_crystal_gold_2.jpg",
-      "/products/pendant_cylinder_crystal_gold_3.jpg",
-      "/products/pendant_cylinder_crystal_gold_4.jpg"
+      "/products/pendant_cylinder_crystal_gold_4.jpg",
+      "/products/chandelier_butterfly_crystal_1.jpg"
     ],
     "desc": "عليقة إنارة ذهبية راقية بتصميم أسطواني عصري مزدوج بتدلي متفاوت، هيكل معدني ذهبي لامع مع طوق كريستالي متعدد الأوجه وجزء سفلي كريستالي بتفاصيل حلزونية داخلية ساحرة.",
     "size": "طول السلك قابل للتعديل حتى 150 سم × قطر الأسطوانة 6 سم",
@@ -190,8 +217,7 @@
       "/products/chandelier_spiral_chrome_2.jpg",
       "/products/chandelier_spiral_chrome_3.jpg",
       "/products/chandelier_spiral_chrome_4.jpg",
-      "/products/chandelier_spiral_chrome_5.jpg",
-      "/products/chandelier_spiral_chrome_6.jpg"
+      "/products/chandelier_spiral_chrome_5.jpg"
     ],
     "desc": "ثريا معلقة بتصميم حلزوني انسيابي بحلقات متداخلة وهيكل كروم لامع يعكس الضوء بفخامة، مع إضاءة LED مدمجة متجانسة تناسب طاولات الطعام، جزر المطابخ، والممرات.",
     "size": "قطر 35 سم × ارتفاع 55 سم (سلك تعليق قابل للتعديل حتى 120 سم)",
@@ -210,12 +236,11 @@
     "price": 102.93,
     "old": 155,
     "color": "ذهبي",
-    "img": "/products/chandelier_butterfly_crystal_main.jpg",
+    "img": "/products/chandelier_butterfly_crystal_2.jpg",
     "images": [
-      "/products/chandelier_butterfly_crystal_main.jpg",
-      "/products/chandelier_butterfly_crystal_1.jpg",
       "/products/chandelier_butterfly_crystal_2.jpg",
       "/products/chandelier_butterfly_crystal_3.jpg",
+      "/products/chandelier_spiral_chrome_6.jpg",
       "/products/chandelier_butterfly_crystal_4.jpg",
       "/products/chandelier_butterfly_crystal_5.jpg"
     ],
@@ -241,8 +266,7 @@
     "images": [
       "/products/chandelier_flush_rings_main.jpg",
       "/products/chandelier_flush_rings_1.jpg",
-      "/products/chandelier_flush_rings_2.jpg",
-      "/products/chandelier_flush_rings_3.jpg"
+      "/products/chandelier_flush_rings_2.jpg"
     ],
     "desc": "ثريا سقفية لطش بتصميم هندسي دائري ثلاثي الحلقات بلون أسود مطفي، تجمع بين الطابع المودرن والبساطة وتوفر 3 درجات إضاءة (أصفر / شمسي / أبيض) تناسب الصالات وغرف المعيشة ذات الأسقف المتوسطة.",
     "size": "قطر 70 سم × ارتفاع 25 سم",
@@ -286,6 +310,9 @@
     "old": 195,
     "color": "ذهبي",
     "img": "/products/gq.jpg",
+    "images": [
+      "/products/gq.jpg"
+    ],
     "desc": "تصميم لولبي نحتي انسيابي يرسم على الحائط خطوط ضوء دافئة تلفت الأنظار في الممرات والمجالس.",
     "size": "ارتفاع 65 سم × عرض 12 سم",
     "watt": "12 واط LED",
@@ -303,6 +330,9 @@
     "old": 185,
     "color": "ذهبي",
     "img": "/products/va.jpg",
+    "images": [
+      "/products/va.jpg"
+    ],
     "desc": "إطاران مستطيلان متداخلان بإضاءة خلفية هادئة تصنع هالة ضوئية دافئة على جدران الصالة والمداخل.",
     "size": "ارتفاع 55 سم × عرض 16 سم",
     "watt": "14 واط LED",
@@ -320,6 +350,9 @@
     "old": 175,
     "color": "أسود",
     "img": "/products/vq.jpg",
+    "images": [
+      "/products/vq.jpg"
+    ],
     "desc": "انحناءة ناعمة بلون أسود مطفي ترسم مسار ضوء أنيق يثري الجدران ذات الألوان الفاتحة والكونكريت.",
     "size": "ارتفاع 70 سم × عرض 14 سم",
     "watt": "12 واط LED",
@@ -336,6 +369,9 @@
     "old": 180,
     "color": "أسود",
     "img": "/products/Iq.jpg",
+    "images": [
+      "/products/Iq.jpg"
+    ],
     "desc": "حركة ملتفة ثلاثية الأبعاد بضوء دافئ خافت يبرز جمال الجدران خلف شاشة التلفزيون أو في الممرات.",
     "size": "ارتفاع 50 سم × عرض 15 سم",
     "watt": "10 واط LED",
@@ -352,6 +388,9 @@
     "old": 165,
     "color": "أبيض",
     "img": "/products/Bq.jpg",
+    "images": [
+      "/products/Bq.jpg"
+    ],
     "desc": "لوحان مستطيلان بلون أبيض ناصع يندمجان مع دهان الجدار ويصدران ضوءاً غير مباشر ومريحاً جداً للعين.",
     "size": "ارتفاع 45 سم × عرض 20 سم",
     "watt": "12 واط LED",
@@ -390,8 +429,7 @@
     "img": "/products/sconce_pill_black_main.jpg",
     "images": [
       "/products/sconce_pill_black_main.jpg",
-      "/products/sconce_pill_black_1.jpg",
-      "/products/sconce_pill_black_2.jpg"
+      "/products/sconce_pill_black_1.jpg"
     ],
     "desc": "أبليك حائط مودرن بلون أسود أنيق وشكل بيضاوي متداخل مع ناشر أكريليك عالي النفاذية للضوء، يمنح الجدران والمداخل إضاءة هادئة بـ 3 درجات متغيرة.",
     "size": "27 × 10 سم (عمق 15 سم)",
@@ -413,8 +451,7 @@
       "/products/sconce_linear_gold_main.jpg",
       "/products/sconce_linear_gold_1.jpg",
       "/products/sconce_linear_gold_2.jpg",
-      "/products/sconce_linear_gold_3.jpg",
-      "/products/sconce_linear_gold_4.png"
+      "/products/sconce_linear_gold_3.jpg"
     ],
     "desc": "أبليك جداري طولي فاخر بتشطيب روز ذهبي مع أنبوب أكريليك خطي يوزع إضاءة دافئة ومريحة للعين، مناسب لجانبي المرايا والمداخل وجدران المجالس العصرية.",
     "size": "طول 60 سم × عرض 6 سم",
@@ -435,7 +472,6 @@
     "images": [
       "/products/sconce_vanity_black_main.jpg",
       "/products/sconce_vanity_black_1.jpg",
-      "/products/sconce_vanity_black_2.jpg",
       "/products/sconce_vanity_black_3.jpg"
     ],
     "desc": "أبليك مخصص لإضاءة المغاسل والمرايا بهيكل ألمنيوم أسود مطفي مقاوم للرطوبة والصدأ، يتميز بـ 3 ألوان إضاءة متغيرة (دافئ، شمسي، أبيض) لتوضيح التفاصيل فوق المرايا بأناقة فندقية.",
@@ -482,8 +518,7 @@
       "/products/sconce_frame_black_main.jpg",
       "/products/sconce_frame_black_1.jpg",
       "/products/sconce_frame_black_2.jpg",
-      "/products/sconce_frame_black_3.jpg",
-      "/products/sconce_frame_black_4.jpg"
+      "/products/sconce_frame_black_3.jpg"
     ],
     "desc": "أبليك جداري هندسي على شكل إطار أسود مطفي يحتضن أنبوبي إضاءة مزدوجين، يضفي بعداً معمارياً راقياً على الجدران والممرات مع إمكانية التبديل بين 3 درجات إضاءة.",
     "size": "49 × 5.5 × 8 سم",
@@ -505,9 +540,7 @@
       "/products/sconce_globe_rods_main.jpg",
       "/products/sconce_globe_rods_1.jpg",
       "/products/sconce_globe_rods_2.jpg",
-      "/products/sconce_globe_rods_3.jpg",
-      "/products/sconce_globe_rods_4.jpg",
-      "/products/sconce_globe_rods_5.jpg"
+      "/products/sconce_globe_rods_3.jpg"
     ],
     "desc": "أبليك جداري معاصر يجمع بين قضيب الإضاءة الخطي وكرة زجاجية أوبال مضيئة، يقدم توزيعاً متوازناً للضوء مع 3 درجات لونية تناسب غرف المعيشة والنوم والممرات.",
     "size": "52 × 16 سم",
@@ -528,8 +561,7 @@
     "images": [
       "/products/sconce_feather_white_main.jpg",
       "/products/sconce_feather_white_1.jpg",
-      "/products/sconce_feather_white_2.jpg",
-      "/products/sconce_feather_white_3.jpg"
+      "/products/sconce_feather_white_2.jpg"
     ],
     "desc": "تحفة جدارية بتصميم ريشة بيضاء منحوتة بتفاصيل ناعمة وقاعدة ذهبية، تبعث إضاءة خلفية دافئة تحوّل جدار الغرفة أو الصالة إلى لوحة فنية متكاملة.",
     "size": "طول 63 سم × عرض 16 سم (القاعدة 55×10 سم)",
@@ -571,6 +603,9 @@
     "old": 260,
     "color": "فضي",
     "img": "/products/Ba.jpg",
+    "images": [
+      "/products/Ba.jpg"
+    ],
     "desc": "أباجورة أرضية أنيقة بجانب كنب المعيشة أو ركن القراءة، تمنح المكان أجواء دافئة ومريحة للاسترخاء.",
     "size": "ارتفاع 155 سم × قطر الغطاء 40 سم",
     "watt": "12 واط LED",
@@ -589,6 +624,9 @@
     "old": 180,
     "color": "أسود",
     "img": "/products/Ia.jpg",
+    "images": [
+      "/products/Ia.jpg"
+    ],
     "desc": "تصميم نحتي رقيق يناسب الطاولات الجانبية والكومودينو والمكاتب، مع حلقة كريستالية ناعمة تحت الغطاء.",
     "size": "ارتفاع 52 سم × قطر 25 سم",
     "watt": "9 واط LED",
@@ -632,8 +670,7 @@
     "images": [
       "/products/lamp_cordless_black_main.jpg",
       "/products/lamp_cordless_black_1.jpg",
-      "/products/lamp_cordless_black_2.jpg",
-      "/products/lamp_cordless_black_3.jpg"
+      "/products/lamp_cordless_black_2.jpg"
     ],
     "desc": "أباجورة طاولة لاسلكية باللون الأسود الفخم قابلة لإعادة الشحن بدون أسلاك، تمنحك حرية التنقل وإضاءة متغيرة بـ 3 ألوان باللمس مثالية لغرف النوم وطاولات الجانب والمطاعم.",
     "size": "ارتفاع 37.5 سم × قاعدة 9.5 سم",
@@ -652,6 +689,9 @@
     "old": 55,
     "color": "أسود",
     "img": "/products/Qq.jpg",
+    "images": [
+      "/products/Qq.jpg"
+    ],
     "desc": "سبوت غاطس عالي الجودة بعاكس داخلي مضلع وزاوية إضاءة 50 درجة مانعة للتوهج، بقوة 700 لومن ووضوح ألوان CRI ≥ 80.",
     "size": "مقاس فتحة الجبس: 10 سم (100 مم)",
     "watt": "10 واط",
@@ -670,6 +710,9 @@
     "old": 42,
     "color": "أبيض",
     "img": "/products/Oa.jpg",
+    "images": [
+      "/products/Oa.jpg"
+    ],
     "desc": "سبوت غاطس بإطار أبيض يمتزج بالسقف، عاكس بلوري يمنح توزيعاً نقياً بقوة 455 لومن مريح جداً للنظر.",
     "size": "مقاس فتحة الجبس: 7 سم (70 مم)",
     "watt": "7 واط",
@@ -687,6 +730,9 @@
     "old": 38,
     "color": "فضي",
     "img": "/products/qn.jpg",
+    "images": [
+      "/products/qn.jpg"
+    ],
     "desc": "مفتاح رباعي بدون إطار بنقشة الألمنيوم المصقول ومؤشر إضاءة ليد ناعم، لمسة فخمة تدوم طويلاً ضد الخدش.",
     "size": "86 × 86 مم",
     "watt": "16A - 250V",
@@ -704,6 +750,9 @@
     "old": 26,
     "color": "فضي",
     "img": "/products/_q.jpg",
+    "images": [
+      "/products/_q.jpg"
+    ],
     "desc": "مفتاح مفرد أنيق بتشطيب فضي فاخر ومؤشر ليد هادئ لمعرفة موقعه في الظلام.",
     "size": "86 × 86 مم",
     "watt": "16A - 250V",
@@ -720,6 +769,9 @@
     "old": 32,
     "color": "فضي",
     "img": "/products/Dq.jpg",
+    "images": [
+      "/products/Dq.jpg"
+    ],
     "desc": "مقبس جداري ثلاثي آمن للأطفال مع مفتاح فصل ومؤشر أحمر بتشطيب فضي مطابق للمواصفات السعودية.",
     "size": "86 × 86 مم",
     "watt": "13A - 250V",
@@ -737,6 +789,9 @@
     "old": 48,
     "color": "فضي",
     "img": "/products/Hq.jpg",
+    "images": [
+      "/products/Hq.jpg"
+    ],
     "desc": "مفتاح دوار ناعم للتحكم في سرعات المروحة أو تخفيت شدة إضاءة الثريات والسبوت لايت حسب الرغبة.",
     "size": "86 × 86 مم",
     "watt": "500W Max",

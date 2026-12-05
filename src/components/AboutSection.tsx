@@ -142,14 +142,21 @@ export const AboutSection: React.FC<AboutSectionProps> = ({ onExploreCatalog, la
                   className="text-xs font-mono font-bold text-[#c9a86a] hover:underline flex items-center gap-1.5"
                 >
                   <PhoneCall className="w-3.5 h-3.5" />
-                  <span>{STORE_CONFIG.whatsappDisplay}</span>
+                  <span dir="ltr">{STORE_CONFIG.whatsappDisplay}</span>
                 </a>
                 <a
                   href={`mailto:${STORE_CONFIG.email}`}
                   className="text-xs font-mono text-white/60 hover:text-white flex items-center gap-1.5"
                 >
                   <Mail className="w-3.5 h-3.5 text-[#c9a86a]" />
-                  <span>{STORE_CONFIG.email}</span>
+                  <span dir="ltr">{STORE_CONFIG.email}</span>
+                </a>
+                <a
+                  href={`mailto:${STORE_CONFIG.secondaryEmail}`}
+                  className="text-xs font-mono text-white/60 hover:text-white flex items-center gap-1.5"
+                >
+                  <Mail className="w-3.5 h-3.5 text-[#c9a86a]" />
+                  <span dir="ltr">{STORE_CONFIG.secondaryEmail}</span>
                 </a>
               </div>
             </div>

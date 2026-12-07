@@ -49,7 +49,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate, onOpenAdmin, lang })
 
             <p className="text-white/60 leading-relaxed text-xs">
               {isAr
-                ? 'علامة سعودية متخصصة في ابتكار وتوريد الثريات الكريستالية الراقية، المعلقات الحديثة، والإنارة المعمارية المضادة للتوهج، لنصنع في كل مجلس وغرفة لمسة من الفخامة والسكينة.'
+                ? 'علامة سعودية متخصصة في ابتكار وتوريد الثريات الكريستالية الراقية، النجف الحديث، والإنارة المعمارية المضادة للتوهج، لنصنع في كل مجلس وغرفة لمسة من الفخامة والسكينة.'
                 : 'A distinguished Saudi brand specializing in high-end crystal chandeliers, contemporary pendants, and glare-free architectural luminaires engineered for luxurious living.'}
             </p>
 

@@ -247,7 +247,7 @@ export const Catalog: React.FC<CatalogProps> = ({
                 onChange={(e) => onFilterChange({ sortBy: e.target.value as any })}
                 className="bg-[#191c25] border border-white/10 rounded-lg px-3 py-1.5 text-xs text-white focus:outline-none focus:border-[#c9a86a]"
               >
-                <option value="featured">{isAr ? 'الأكثر طلباً ومميز' : 'Best Sellers'}</option>
+                <option value="featured">{isAr ? 'المميز والمقترح' : 'Featured'}</option>
                 <option value="price-asc">{isAr ? 'السعر: من الأقل للأعلى' : 'Price: Low to High'}</option>
                 <option value="price-desc">{isAr ? 'السعر: من الأعلى للأقل' : 'Price: High to Low'}</option>
                 <option value="discount">{isAr ? 'أكبر نسبة توفير' : 'Biggest Discount'}</option>

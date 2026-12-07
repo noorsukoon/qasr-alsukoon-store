@@ -48,7 +48,7 @@ const ROOM_PRESETS: RoomPreset[] = [
     defaultWidth: 4,
     lux: 300,
     kelvin: '3000K (دافئ يبرز ألوان الأطباق)',
-    descAr: 'تثبيت معلقة أو ثريا طولية بارتفاع 75-85 سم فوق سطح طاولة الطعام لإضاءة مباشرة ومريحة.',
+    descAr: 'تثبيت ثريا طولية أو نجف بارتفاع 75-85 سم فوق سطح طاولة الطعام لإضاءة مباشرة ومريحة.',
     descEn: 'Suspended pendant cluster 75-85 cm above table surface for focused dining intimacy.',
   },
   {

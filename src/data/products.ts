@@ -1,7 +1,7 @@
 import { Product, Review } from '../types';
 import rawProducts from './products.json';
 
-export const ADMIN_PRODUCTS_STORAGE_KEY = 'sukoon_admin_products_v1';
+export const ADMIN_PRODUCTS_STORAGE_KEY = 'sukoon_admin_products_v2';
 
 const CAT_EN_MAP: Record<string, string> = {
   'ثريات ونجف': 'Chandeliers & Pendants',
@@ -222,6 +222,7 @@ export function serializeProductsForExport(products: Product[]): string {
 
 export function loadProductsFromBrowser(): { products: Product[]; hasLocalEdits: boolean } {
   try {
+    localStorage.removeItem('sukoon_admin_products_v1');
     const saved = localStorage.getItem(ADMIN_PRODUCTS_STORAGE_KEY);
     if (saved) {
       const parsed = JSON.parse(saved);

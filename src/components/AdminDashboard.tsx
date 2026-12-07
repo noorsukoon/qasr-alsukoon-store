@@ -1007,7 +1007,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       onChange={(e) =>
                         setFormState((s) => ({ ...s, badge: e.target.value }))
                       }
-                      placeholder="مثال: الأكثر طلباً، جديد مميز..."
+                      placeholder="مثال: جديد مميز، تصميم فاخر..."
                       className="w-full bg-[#0a0b0e] border border-white/15 focus:border-[#c9a86a] rounded-lg px-3.5 py-2.5 text-sm text-white focus:outline-none"
                     />
                   </div>
@@ -1022,7 +1022,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                         }
                         className="accent-[#c9a86a] w-4 h-4 rounded"
                       />
-                      <span>الأكثر مبيعاً ومميز</span>
+                      <span>منتج مميز ومقترح</span>
                     </label>
                     <label className="inline-flex items-center gap-2 text-xs text-white/80 cursor-pointer">
                       <input

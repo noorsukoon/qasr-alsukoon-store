@@ -256,6 +256,25 @@ export default function App() {
     }, 100);
   };
 
+  const handleSelectCategoryFromHero = (category: string) => {
+    setFilterState((prev) => ({
+      ...prev,
+      category,
+      subcategory: '',
+      color: 'all',
+      search: '',
+    }));
+    if (currentView !== 'home') {
+      setCurrentView('home');
+    }
+    setTimeout(() => {
+      const catalogEl = document.getElementById('catalog-section');
+      if (catalogEl) {
+        catalogEl.scrollIntoView({ behavior: 'smooth' });
+      }
+    }, 60);
+  };
+
   const handleSearchClick = () => {
     setCurrentView('catalog');
     setTimeout(() => {
@@ -328,6 +347,8 @@ export default function App() {
         {currentView === 'home' && (
           <>
             <Hero
+              products={products}
+              onSelectCategory={handleSelectCategoryFromHero}
               onExploreCatalog={() => {
                 const el = document.getElementById('catalog-section');
                 if (el) el.scrollIntoView({ behavior: 'smooth' });

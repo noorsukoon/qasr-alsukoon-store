@@ -91,10 +91,10 @@ export const Hero: React.FC<HeroProps> = ({
               </div>
               <div>
                 <span className="block text-xl font-bold font-mono text-[#e9d5ab] tabular-nums">
-                  4.9 / 5
+                  100%
                 </span>
                 <span className="text-xs text-white/60">
-                  {isAr ? 'تقييم رضى العملاء' : 'Customer Rating'}
+                  {isAr ? 'ضمان جودة وأصالة' : 'Quality Guaranteed'}
                 </span>
               </div>
             </div>

@@ -30,10 +30,12 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate, onOpenAdmin, lang })
           {/* Brand Manifesto (4 cols) */}
           <div className="lg:col-span-4 space-y-4">
             <div className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-lg bg-gradient-to-br from-[#c9a86a] to-[#8c6c2e] p-0.5 flex items-center justify-center">
-                <div className="w-full h-full bg-[#0d0f14] rounded-[7px] flex items-center justify-center">
-                  <span className="font-serif text-base font-bold text-[#c9a86a]">ن</span>
-                </div>
+              <div className="w-10 h-10 rounded-full overflow-hidden p-0.5 bg-gradient-to-br from-[#c9a86a] to-[#8c6c2e] shadow-md shadow-[#c9a86a]/15 shrink-0">
+                <img
+                  src="/logo.png"
+                  alt="شعار متجر نور سكون"
+                  className="w-full h-full object-cover rounded-full"
+                />
               </div>
               <div>
                 <span className="text-xl font-bold font-serif text-white block">

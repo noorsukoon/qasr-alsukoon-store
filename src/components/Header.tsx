@@ -75,10 +75,12 @@ export const Header: React.FC<HeaderProps> = ({
             onClick={() => onNavigate('home')}
             className="flex items-center gap-3 text-right group focus:outline-none"
           >
-            <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-[#c9a86a] to-[#8c6c2e] p-0.5 shadow-lg shadow-[#c9a86a]/15 group-hover:scale-105 transition-transform">
-              <div className="w-full h-full bg-[#0d0f14] rounded-[7px] flex items-center justify-center">
-                <span className="font-serif text-lg font-bold text-[#c9a86a]">ن</span>
-              </div>
+            <div className="relative w-12 h-12 rounded-full overflow-hidden p-0.5 bg-gradient-to-br from-[#c9a86a] to-[#8c6c2e] shadow-lg shadow-[#c9a86a]/20 group-hover:scale-105 transition-transform shrink-0">
+              <img
+                src="/logo.png"
+                alt="شعار متجر نور سكون"
+                className="w-full h-full object-cover rounded-full"
+              />
             </div>
             <div>
               <span className="text-xl md:text-2xl font-bold tracking-tight text-white block font-serif">

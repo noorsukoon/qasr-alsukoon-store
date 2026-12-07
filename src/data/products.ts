@@ -59,6 +59,12 @@ export function enrichProduct(p: any): Product {
     } else if (p.id === 'p27' && !p.nameEn) {
       nameEn = '3-Ring Flush Mount Modern Black Chandelier';
       descEn = 'Tri-ring flush mount matte black ceiling chandelier with 3 selectable color temperatures for contemporary living rooms.';
+    } else if (p.id === 'p39' && !p.nameEn) {
+      nameEn = 'Modern Luxury Geometric Crystal Chandelier';
+      descEn = 'Interlocking illuminated crystal rings with an oval drop and faceted centerpiece, casting 3-CCT warm ambient light for dining and living spaces.';
+    } else if (p.id === 'p40' && !p.nameEn) {
+      nameEn = 'Sculptural Wave Crystal Pendant Light - Gold';
+      descEn = 'Contemporary spiral ribbon crystal pendant light wrapped around a brushed gold core, casting warm diffuse illumination over dining tables, bedrooms, and stairwells.';
     }
   } else if (p.cat === 'أباليك جدارية') {
     catEn = 'Wall Sconces & Uplights';
@@ -168,8 +174,8 @@ export function enrichProduct(p: any): Product {
     nameEn,
     catEn,
     descEn,
-    rating: p.rating ?? 4.8 + ((charSeed % 4) * 0.05),
-    reviewsCount: p.reviewsCount ?? 14 + (charSeed * 3) % 40,
+    rating: p.rating ?? undefined,
+    reviewsCount: p.reviewsCount ?? 0,
   };
 }
 
@@ -220,8 +226,11 @@ export function loadProductsFromBrowser(): { products: Product[]; hasLocalEdits:
     if (saved) {
       const parsed = JSON.parse(saved);
       if (Array.isArray(parsed) && parsed.length > 0) {
+        const parsedIds = new Set(parsed.map((p: any) => p.id));
+        const missing = (rawProducts as any[]).filter((rp) => !parsedIds.has(rp.id));
+        const combined = [...parsed, ...missing];
         return {
-          products: parsed.map(enrichProduct),
+          products: combined.map(enrichProduct),
           hasLocalEdits: true,
         };
       }
@@ -263,80 +272,7 @@ export const CATEGORIES = [
   { id: 'مفاتيح وأفياش', nameAr: 'مفاتيح وأفياش', nameEn: 'Switches & Outlets', icon: 'ToggleRight' },
 ];
 
-export const INITIAL_REVIEWS: Review[] = [
-  {
-    id: 'rev-1',
-    productId: 'p1',
-    author: 'المهندس سلطان القحطاني',
-    city: 'الرياض',
-    rating: 5,
-    date: 'منذ 3 أيام',
-    comment: 'ما شاء الله تبارك الله، ثريا قصر السكون خيالية في المجلس الرئيسي! الكريستال نقي جداً وتوزيع الضوء متوازن بدون أي توهّج يزعج الجالسين.',
-  },
-  {
-    id: 'rev-2',
-    productId: 'p2',
-    author: 'عبدالعزيز الشمري',
-    city: 'الخبر',
-    rating: 5,
-    date: 'منذ أسبوع',
-    comment: 'الثريا اللولبية بالكرات المضيئة فخمة جداً، أخذتها لصالة المعيشة وجاءت مطابقة للصور والتغليف كان ممتازاً ومحمياً.',
-  },
-  {
-    id: 'rev-3',
-    productId: 'p10',
-    author: 'أروى العتيبي',
-    city: 'جدة',
-    rating: 5,
-    date: 'منذ يومين',
-    comment: 'أبليك الفقاعات الكريستالي الأفقي قطعة فنية على الجدار! الإضاءة دافئة وناعمة حتى عند إطفائه يبدو أنيقاً جداً.',
-  },
-  {
-    id: 'rev-4',
-    productId: 'p16',
-    author: 'سارة الدوسري',
-    city: 'الدمام',
-    rating: 5,
-    date: 'منذ 5 أيام',
-    comment: 'أباجورة الاستاند الأرضية راقية جداً في ركن الصالة بجانب الكنب، خامة الشيد والكروم ممتازة.',
-  },
-  {
-    id: 'rev-5',
-    productId: 'p18',
-    author: 'فهد المطيري',
-    city: 'القصيم',
-    rating: 5,
-    date: 'منذ 4 أيام',
-    comment: 'سبوتات سكون الغاطسة 10 واط ممتازة ومريحة للعين، التجويف الداخلي يمنع التوهج المباشر.',
-  },
-  {
-    id: 'rev-6',
-    productId: 'p24',
-    author: 'م. ريان الغامدي',
-    city: 'جدة',
-    rating: 5,
-    date: 'منذ يومين',
-    comment: 'تعليقة الكريستال الأسطوانية المزدوجة روعة فوق كونسول المدخل! حركة الفقاعات والتفاصيل الحلزونية داخل الكريستال مع لمعان الذهبي تلفت نظر كل من دخل.',
-  },
-  {
-    id: 'rev-7',
-    productId: 'p25',
-    author: 'هند الدوسري',
-    city: 'الرياض',
-    rating: 5,
-    date: 'منذ 3 أيام',
-    comment: 'ثريا الكروم الحلزونية أخذت حبتين منها فوق جزيرة المطبخ المفتوح، التصميم والتشطيب يفوق التوقعات والإضاءة متجانسة جداً بدون أي نقط ليد ظاهرة.',
-  },
-  {
-    id: 'rev-8',
-    productId: 'p26',
-    author: 'نورة السبيعي',
-    city: 'الدمام',
-    rating: 5,
-    date: 'أمس',
-    comment: 'ثريا الفراشة الكريستالية تجنن بكل معنى الكلمة! تفاصيل الأجنحة ونقوشها مع الإضاءة الدافئة أعطت صالة الجلوس فخامة ولمسة أنثوية ساحرة.',
-  },
-];
+export const INITIAL_REVIEWS: Review[] = [];
 
 export const SAUDI_CITIES = [
   'الرياض (Riyadh)',

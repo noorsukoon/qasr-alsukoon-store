@@ -75,10 +75,11 @@ export default function App() {
 
   const [reviews, setReviews] = useState<Review[]>(() => {
     try {
-      const saved = localStorage.getItem('sukoon_reviews');
-      return saved ? JSON.parse(saved) : INITIAL_REVIEWS;
+      localStorage.removeItem('sukoon_reviews');
+      const saved = localStorage.getItem('sukoon_reviews_v2');
+      return saved ? JSON.parse(saved) : [];
     } catch {
-      return INITIAL_REVIEWS;
+      return [];
     }
   });
 
@@ -153,7 +154,7 @@ export default function App() {
 
   useEffect(() => {
     try {
-      localStorage.setItem('sukoon_reviews', JSON.stringify(reviews));
+      localStorage.setItem('sukoon_reviews_v2', JSON.stringify(reviews));
     } catch (e) {
       console.error(e);
     }

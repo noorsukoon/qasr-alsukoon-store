@@ -493,10 +493,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         <div className="relative w-full max-w-md bg-[#12151c] border border-[#c9a86a]/30 rounded-2xl p-8 shadow-2xl space-y-6">
           {/* Brand Header */}
           <div className="text-center space-y-3">
-            <div className="w-14 h-14 mx-auto rounded-xl bg-gradient-to-br from-[#c9a86a] to-[#8c6c2e] p-0.5 shadow-lg shadow-[#c9a86a]/20">
-              <div className="w-full h-full bg-[#0d0f14] rounded-[10px] flex items-center justify-center">
-                <span className="font-serif text-2xl font-bold text-[#c9a86a]">ن</span>
-              </div>
+            <div className="w-16 h-16 mx-auto rounded-full overflow-hidden p-0.5 bg-gradient-to-br from-[#c9a86a] to-[#8c6c2e] shadow-lg shadow-[#c9a86a]/20 shrink-0">
+              <img
+                src="/logo.png"
+                alt="شعار متجر نور سكون"
+                className="w-full h-full object-cover rounded-full"
+              />
             </div>
             <div>
               <h1 className="text-xl font-bold font-serif text-white">
@@ -584,10 +586,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       <header className="sticky top-0 z-30 bg-[#101218]/95 backdrop-blur-md border-b border-white/10">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-[#c9a86a] to-[#8c6c2e] p-0.5 shadow-md shadow-[#c9a86a]/15">
-              <div className="w-full h-full bg-[#0d0f14] rounded-[7px] flex items-center justify-center">
-                <span className="font-serif text-lg font-bold text-[#c9a86a]">ن</span>
-              </div>
+            <div className="w-10 h-10 rounded-full overflow-hidden p-0.5 bg-gradient-to-br from-[#c9a86a] to-[#8c6c2e] shadow-md shadow-[#c9a86a]/15 shrink-0">
+              <img
+                src="/logo.png"
+                alt="شعار متجر نور سكون"
+                className="w-full h-full object-cover rounded-full"
+              />
             </div>
             <div>
               <div className="flex items-center gap-2 flex-wrap">

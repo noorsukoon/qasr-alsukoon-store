@@ -1,5 +1,25 @@
 [
   {
+    "id": "p41",
+    "code": "NS-602",
+    "name": "ثريا ليد مودرن اسود مع 3 اضاءات مقاس 60 سم",
+    "cat": "ثريات ونجف",
+    "sub": "عام",
+    "price": 450,
+    "old": 0,
+    "color": "أسود",
+    "img": "https://media.zid.store/a2ea8737-3bb1-4e03-9003-3473bf655b2e/df36a479-d050-4b74-852b-4d606ed4f9c9.jpg",
+    "images": [
+      "https://media.zid.store/a2ea8737-3bb1-4e03-9003-3473bf655b2e/df36a479-d050-4b74-852b-4d606ed4f9c9.jpg"
+    ],
+    "desc": "أناقة وعصرية اللون الأسود يعكس الأناقة والحداثة، ويمكن أن يتناسب بشكل جيد مع أنماط الديكور المختلفة. . إضاءة متعددة وجود ثلاث إنارات يتيح توزيع الضوء بشكل متساو في الغرفة، مما يساعد على خلق جو مريح وداق . توفير الطاقة استخدام تقنية الليد يساهم في تقليل استهلاك الكهرباء، مما يجعله خيارا\n\nاقتصاديا وصديقةللبيئة.",
+    "size": "—",
+    "watt": "LED",
+    "temp": "3000K دافئ",
+    "material": "ألمنيوم وكريستال",
+    "fresh": true
+  },
+  {
     "id": "p1",
     "code": "NS-101",
     "name": "ثريا قصر السكون الكريستالية الفاخرة",
@@ -17,7 +37,8 @@
     "watt": "24 واط LED",
     "temp": "3000K دافئ",
     "material": "كريستال ومعدن مطلي ذهبي",
-    "best": true
+    "best": true,
+    "hidden": true
   },
   {
     "id": "p2",
@@ -86,7 +107,7 @@
     "cat": "ثريات ونجف",
     "sub": "ثريات سفرة وكونسول",
     "price": 140,
-    "old": 110,
+    "old": 0,
     "color": "ذهبي",
     "img": "/products/pendant_cylinder_crystal_gold_main.jpg",
     "images": [
@@ -110,7 +131,7 @@
     "cat": "ثريات ونجف",
     "sub": "مودرن حلزوني",
     "price": 169,
-    "old": 140,
+    "old": 0,
     "color": "فضي",
     "img": "/products/chandelier_spiral_chrome_main.jpg",
     "images": [
@@ -136,7 +157,7 @@
     "cat": "ثريات ونجف",
     "sub": "كريستال فني",
     "price": 199,
-    "old": 155,
+    "old": 199,
     "color": "ذهبي",
     "img": "/products/chandelier_butterfly_crystal_2.jpg",
     "images": [
@@ -151,8 +172,6 @@
     "watt": "15 واط LED",
     "temp": "3000K دافئ",
     "material": "كريستال أكريليك منقوش ومعدن مطلي ذهبي",
-    "best": true,
-    "fresh": true,
     "badge": "جديد مميز"
   },
   {
@@ -162,7 +181,7 @@
     "cat": "ثريات ونجف",
     "sub": "ثريات لطش مودرن",
     "price": 380,
-    "old": 362.25,
+    "old": 380,
     "color": "أسود",
     "img": "/products/chandelier_flush_rings_main.jpg",
     "images": [
@@ -185,7 +204,7 @@
     "cat": "ثريات ونجف",
     "sub": "كريستال هندسي مودرن",
     "price": 290,
-    "old": 290,
+    "old": 0,
     "color": "ذهبي",
     "img": "/products/chandelier_geo_crystal_ring_main.jpg",
     "images": [
@@ -210,7 +229,7 @@
     "cat": "ثريات ونجف",
     "sub": "ثريات مودرن فاخرة",
     "price": 180,
-    "old": 0,
+    "old": 0.01,
     "color": "ذهبي",
     "img": "/products/pendant_wave_crystal_main.jpg",
     "images": [
@@ -235,7 +254,7 @@
     "cat": "أباليك جدارية",
     "sub": "كريستال حديث",
     "price": 99,
-    "old": 230,
+    "old": 0,
     "color": "ذهبي",
     "img": "/products/sconce_bubble_gold_main.jpg",
     "images": [
@@ -270,7 +289,8 @@
     "watt": "12 واط LED",
     "temp": "3000K دافئ",
     "material": "معدن وسيليكون مرن",
-    "best": true
+    "best": true,
+    "hidden": true
   },
   {
     "id": "p28",
@@ -279,7 +299,7 @@
     "cat": "أباليك جدارية",
     "sub": "خشب وقماش",
     "price": 99,
-    "old": 69,
+    "old": 99,
     "color": "أسود",
     "img": "/products/sconce_wood_arm_main.jpg",
     "images": [
@@ -299,7 +319,7 @@
     "cat": "أباليك جدارية",
     "sub": "أكريليك مودرن",
     "price": 90,
-    "old": 71.93,
+    "old": 0,
     "color": "أسود",
     "img": "/products/sconce_pill_black_main.jpg",
     "images": [
@@ -318,8 +338,8 @@
     "name": "أبليك جداري مودرن ذهبي طولي بإضاءة صفراء",
     "cat": "أباليك جدارية",
     "sub": "خطي مودرن",
-    "price": 150,
-    "old": 150,
+    "price": 79.01,
+    "old": 92,
     "color": "ذهبي",
     "img": "/products/sconce_linear_gold_main.jpg",
     "images": [
@@ -341,7 +361,7 @@
     "cat": "أباليك جدارية",
     "sub": "إنارة مرايا ومغاسل",
     "price": 149,
-    "old": 125,
+    "old": 0,
     "color": "أسود",
     "img": "/products/sconce_vanity_black_main.jpg",
     "images": [
@@ -362,7 +382,7 @@
     "cat": "أباليك جدارية",
     "sub": "إنارة مرايا ومغاسل",
     "price": 150,
-    "old": 125,
+    "old": 0,
     "color": "ذهبي",
     "img": "/products/sconce_vanity_gold_main.jpg",
     "images": [
@@ -385,7 +405,7 @@
     "name": "لمبة جدارية مودرن ليد فريم أسود مع 3 إنارات",
     "cat": "أباليك جدارية",
     "sub": "خطي مودرن",
-    "price": 149,
+    "price": 99,
     "old": 113.85,
     "color": "أسود",
     "img": "/products/sconce_frame_black_main.jpg",
@@ -407,7 +427,7 @@
     "name": "أبليك جداري مودرن أسود بكرة مضيئة 3 إضاءات",
     "cat": "أباليك جدارية",
     "sub": "مودرن كروي",
-    "price": 180,
+    "price": 69,
     "old": 80.5,
     "color": "أسود",
     "img": "/products/sconce_globe_rods_main.jpg",
@@ -430,7 +450,7 @@
     "cat": "أباليك جدارية",
     "sub": "ديكور فني",
     "price": 120,
-    "old": 89,
+    "old": 120,
     "color": "أبيض",
     "img": "/products/sconce_feather_white_main.jpg",
     "images": [
@@ -452,7 +472,7 @@
     "cat": "إنارة خارجية",
     "sub": "أباليك خارجية LED",
     "price": 66,
-    "old": 40.25,
+    "old": 0,
     "color": "أسود",
     "img": "/products/outdoor_islamic_led_main.jpg",
     "images": [
@@ -515,7 +535,7 @@
     "cat": "أباجورات",
     "sub": "أباجورات شحن لاسلكية",
     "price": 89,
-    "old": 92,
+    "old": 0,
     "color": "أبيض",
     "img": "/products/lamp_cordless_white_main.jpg",
     "images": [
@@ -538,7 +558,7 @@
     "cat": "أباجورات",
     "sub": "أباجورات شحن لاسلكية",
     "price": 89,
-    "old": 92,
+    "old": 0,
     "color": "أسود",
     "img": "/products/lamp_cordless_black_main.jpg",
     "images": [
@@ -554,25 +574,24 @@
     "best": true
   },
   {
-    "id": "p18",
-    "code": "NS-401",
-    "name": "سبوت لايت غاطس 10 واط أسود مضاد للتوهج (10 سم)",
-    "cat": "سبوت وإضاءة موجهة",
-    "sub": "غاطس",
-    "price": 7,
-    "old": 55,
-    "color": "أسود",
-    "img": "/products/Qq.jpg",
+    "id": "p20",
+    "code": "NS-501",
+    "name": "مفتاح إضاءة جداري رباعي فضي فرش ألمنيوم",
+    "cat": "مفاتيح وأفياش",
+    "sub": "مفاتيح",
+    "price": 26,
+    "old": 38,
+    "color": "فضي",
+    "img": "/products/qn.jpg",
     "images": [
-      "/products/Qq.jpg"
+      "/products/qn.jpg"
     ],
-    "desc": "سبوت غاطس عالي الجودة بعاكس داخلي مضلع وزاوية إضاءة 50 درجة مانعة للتوهج، بقوة 700 لومن ووضوح ألوان CRI ≥ 80.",
-    "size": "مقاس فتحة الجبس: 10 سم (100 مم)",
-    "watt": "10 واط",
-    "temp": "4000K كريمي شمسي",
-    "material": "ألمنيوم مشتت للحرارة",
-    "best": true,
-    "badge": "مضاد للتوهج"
+    "desc": "مفتاح رباعي بدون إطار بنقشة الألمنيوم المصقول ومؤشر إضاءة ليد ناعم، لمسة فخمة تدوم طويلاً ضد الخدش.",
+    "size": "86 × 86 مم",
+    "watt": "16A - 250V",
+    "temp": "—",
+    "material": "ألمنيوم فرش وبلاستيك مقاوم للاشتعال",
+    "best": true
   },
   {
     "id": "p21",
@@ -620,7 +639,7 @@
     "cat": "مفاتيح وأفياش",
     "sub": "مفاتيح",
     "price": 70,
-    "old": 48,
+    "old": 70,
     "color": "فضي",
     "img": "/products/Hq.jpg",
     "images": [

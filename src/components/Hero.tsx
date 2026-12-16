@@ -1,7 +1,7 @@
 import React, { useMemo } from 'react';
 import { Calculator, ShieldCheck, Truck, RotateCcw, Award, ArrowLeft, ArrowRight, Sparkles } from 'lucide-react';
 import { STORE_CONFIG } from '../data/config';
-import { Product } from '../types';
+import { Product, StoreSettings } from '../types';
 import { PRODUCTS } from '../data/products';
 
 interface HeroProps {
@@ -10,6 +10,7 @@ interface HeroProps {
   onExploreCatalog: () => void;
   onOpenCalculator: () => void;
   lang: 'ar' | 'en';
+  settings?: StoreSettings;
 }
 
 export const Hero: React.FC<HeroProps> = ({
@@ -18,11 +19,13 @@ export const Hero: React.FC<HeroProps> = ({
   onExploreCatalog,
   onOpenCalculator,
   lang,
+  settings,
 }) => {
   const isAr = lang === 'ar';
+  const cfg = settings || STORE_CONFIG;
   const ArrowIcon = isAr ? ArrowLeft : ArrowRight;
 
-  const allProducts = products && products.length > 0 ? products : PRODUCTS;
+  const allProducts = products ?? PRODUCTS;
 
   // Curate products representing every department
   const showcaseProducts = useMemo(() => {
@@ -74,18 +77,30 @@ export const Hero: React.FC<HeroProps> = ({
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-8 items-center">
           {/* Main Campaign Editorial Info (7 Cols) */}
           <div className="lg:col-span-7 space-y-6 text-start">
+            {/* Optional Custom Announcement Banner from Admin */}
+            {cfg.customNoticeAr && cfg.customNoticeAr.trim() && (
+              <div className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-[#c9a86a]/15 border border-[#c9a86a]/40 text-xs font-semibold text-[#e9d5ab]">
+                <Sparkles className="w-3.5 h-3.5 text-[#c9a86a] shrink-0" />
+                <span>{cfg.customNoticeAr}</span>
+              </div>
+            )}
+
             {/* Quiet text kicker with typographic separator */}
             <div className="flex items-center gap-2 text-xs font-semibold tracking-wider text-[#c9a86a] uppercase">
-              <span>{isAr ? 'مجموعة الشتاء والربيع 2026' : 'Winter / Spring Collection 2026'}</span>
+              <span>{isAr ? cfg.heroKickerAr : 'Winter / Spring Collection 2026'}</span>
               <span aria-hidden="true">·</span>
-              <span>{isAr ? 'متجر نور سكون للإنارة الفاخرة' : 'Noor Sukoon Luxury Lighting'}</span>
+              <span>{isAr ? `${cfg.nameAr} ${cfg.taglineAr}` : `${cfg.nameEn} ${cfg.taglineEn}`}</span>
             </div>
 
             {/* Headline with text-wrap: balance */}
             <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold font-serif tracking-tight text-white leading-tight lg:leading-[1.15]" style={{ textWrap: 'balance' }}>
               {isAr ? (
                 <>
-                  إضاءة تصنع <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#e9d5ab] via-[#c9a86a] to-[#d8b87d]">هدوء وسكينة المكان</span> بأعلى معايير الفخامة
+                  {cfg.heroTitlePrefixAr}{' '}
+                  <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#e9d5ab] via-[#c9a86a] to-[#d8b87d]">
+                    {cfg.heroTitleHighlightAr}
+                  </span>{' '}
+                  {cfg.heroTitleSuffixAr}
                 </>
               ) : (
                 <>
@@ -96,7 +111,7 @@ export const Hero: React.FC<HeroProps> = ({
 
             <p className="text-base sm:text-lg text-white/70 max-w-xl leading-relaxed">
               {isAr
-                ? 'ثريات كريستالية مختارة، نجف حديث، وأباليك جدارية تمنح مجلسك وبيتك توزيعاً ضوئياً متوازناً ومريحاً للعين، مع ضمان سنتين من الوكيل المعتمد.'
+                ? cfg.heroSubtitleAr
                 : 'Curated crystal chandeliers, contemporary pendants, and wall sconces engineered to distribute glare-free ambient light with a 2-year authorized dealer warranty.'}
             </p>
 
@@ -120,32 +135,20 @@ export const Hero: React.FC<HeroProps> = ({
             </div>
 
             {/* Quick stats / trust highlights */}
-            <div className="grid grid-cols-3 gap-6 pt-6 border-t border-white/10 max-w-lg">
-              <div>
-                <span className="block text-xl font-bold font-mono text-[#e9d5ab] tabular-nums">
-                  +15,000
-                </span>
-                <span className="text-xs text-white/60">
-                  {isAr ? 'منزل ومجلس مضاء' : 'Homes Illuminated'}
-                </span>
+            {cfg.heroStats.length > 0 && (
+              <div className="grid grid-cols-3 gap-6 pt-6 border-t border-white/10 max-w-lg">
+                {cfg.heroStats.map((stat, idx) => (
+                  <div key={idx}>
+                    <span className="block text-xl font-bold font-mono text-[#e9d5ab] tabular-nums">
+                      {stat.value}
+                    </span>
+                    <span className="text-xs text-white/60">
+                      {isAr ? stat.labelAr : stat.labelEn || stat.labelAr}
+                    </span>
+                  </div>
+                ))}
               </div>
-              <div>
-                <span className="block text-xl font-bold font-mono text-[#e9d5ab] tabular-nums">
-                  {isAr ? 'سنتين' : '2 Years'}
-                </span>
-                <span className="text-xs text-white/60">
-                  {isAr ? 'ضمان من الوكيل المعتمد' : 'Authorized Dealer Warranty'}
-                </span>
-              </div>
-              <div>
-                <span className="block text-xl font-bold font-mono text-[#e9d5ab] tabular-nums">
-                  100%
-                </span>
-                <span className="text-xs text-white/60">
-                  {isAr ? 'ضمان جودة وأصالة' : 'Quality Guaranteed'}
-                </span>
-              </div>
-            </div>
+            )}
           </div>
 
           {/* Official Noor Sukoon Brand Banner Showcase (5 Cols) */}
@@ -230,7 +233,10 @@ export const Hero: React.FC<HeroProps> = ({
                             </span>
                             <div className="flex items-center gap-1.5">
                               <span className="text-[11px] font-mono font-bold text-[#e9d5ab] tabular-nums">
-                                {prod.price} {isAr ? 'ر.س' : 'SAR'}
+                                {prod.packOptions && prod.packOptions.length > 0
+                                  ? prod.packOptions[0].price
+                                  : prod.price}{' '}
+                                {isAr ? 'ر.س' : 'SAR'}
                               </span>
                               <span className="text-[9px] text-white/40 group-hover/card:text-[#c9a86a] transition-colors">
                                 {isAr ? '← تصفح' : 'View →'}
@@ -247,64 +253,29 @@ export const Hero: React.FC<HeroProps> = ({
           </div>
         </div>
 
-        {/* Full-width 4-Column Trust Strip below the Hero */}
-        <div className="mt-12 lg:mt-16 pt-8 border-t border-white/10 grid grid-cols-2 md:grid-cols-4 gap-6">
-          <div className="flex items-center gap-3.5 text-start">
-            <div className="w-10 h-10 rounded-lg bg-[#c9a86a]/10 border border-[#c9a86a]/20 flex items-center justify-center shrink-0">
-              <ShieldCheck className="w-5 h-5 text-[#c9a86a]" />
-            </div>
-            <div>
-              <h4 className="text-sm font-bold text-white">
-                {isAr ? 'ضمان سنتين من الوكيل' : '2-Year Dealer Warranty'}
-              </h4>
-              <p className="text-xs text-white/60">
-                {isAr ? 'ضمان معتمد ضد عيوب التصنيع والمحولات' : 'Official authorized dealer warranty coverage'}
-              </p>
-            </div>
+        {/* Full-width Trust Strip below the Hero */}
+        {cfg.trustStripItems.length > 0 && (
+          <div className="mt-12 lg:mt-16 pt-8 border-t border-white/10 grid grid-cols-2 md:grid-cols-4 gap-6">
+            {cfg.trustStripItems.map((item, idx) => {
+              const IconComp = idx % 4 === 0 ? ShieldCheck : idx % 4 === 1 ? Truck : idx % 4 === 2 ? RotateCcw : Award;
+              return (
+                <div key={idx} className="flex items-center gap-3.5 text-start">
+                  <div className="w-10 h-10 rounded-lg bg-[#c9a86a]/10 border border-[#c9a86a]/20 flex items-center justify-center shrink-0">
+                    <IconComp className="w-5 h-5 text-[#c9a86a]" />
+                  </div>
+                  <div>
+                    <h4 className="text-sm font-bold text-white">
+                      {isAr ? item.titleAr : item.titleEn || item.titleAr}
+                    </h4>
+                    <p className="text-xs text-white/60">
+                      {isAr ? item.descAr : item.descEn || item.descAr}
+                    </p>
+                  </div>
+                </div>
+              );
+            })}
           </div>
-
-          <div className="flex items-center gap-3.5 text-start">
-            <div className="w-10 h-10 rounded-lg bg-[#c9a86a]/10 border border-[#c9a86a]/20 flex items-center justify-center shrink-0">
-              <Truck className="w-5 h-5 text-[#c9a86a]" />
-            </div>
-            <div>
-              <h4 className="text-sm font-bold text-white">
-                {isAr ? 'توصيل سريع وآمن' : 'Express Delivery'}
-              </h4>
-              <p className="text-xs text-white/60">
-                {isAr ? 'تغليف آمن ضد الكسر لجميع المدن' : 'Shockproof packaging across KSA'}
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-3.5 text-start">
-            <div className="w-10 h-10 rounded-lg bg-[#c9a86a]/10 border border-[#c9a86a]/20 flex items-center justify-center shrink-0">
-              <RotateCcw className="w-5 h-5 text-[#c9a86a]" />
-            </div>
-            <div>
-              <h4 className="text-sm font-bold text-white">
-                {isAr ? 'استبدال واسترجاع 14 يوم' : '14-Day Easy Returns'}
-              </h4>
-              <p className="text-xs text-white/60">
-                {isAr ? 'تسوق بثقة تامة وراحة بال' : 'Shop with peace of mind'}
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-3.5 text-start">
-            <div className="w-10 h-10 rounded-lg bg-[#c9a86a]/10 border border-[#c9a86a]/20 flex items-center justify-center shrink-0">
-              <Award className="w-5 h-5 text-[#c9a86a]" />
-            </div>
-            <div>
-              <h4 className="text-sm font-bold text-white">
-                {isAr ? 'استشارة هندسية مجاناً' : 'Free Consultation'}
-              </h4>
-              <p className="text-xs text-white/60">
-                {isAr ? 'مساعدة في حساب مقاسات المجالس' : 'Architectural lighting guidance'}
-              </p>
-            </div>
-          </div>
-        </div>
+        )}
       </div>
     </section>
   );

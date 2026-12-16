@@ -13,16 +13,17 @@ import {
   Mail
 } from 'lucide-react';
 import { STORE_CONFIG } from '../data/config';
-
-
+import { StoreSettings } from '../types';
 
 interface AboutSectionProps {
   onExploreCatalog: () => void;
   lang: 'ar' | 'en';
+  settings?: StoreSettings;
 }
 
-export const AboutSection: React.FC<AboutSectionProps> = ({ onExploreCatalog, lang }) => {
+export const AboutSection: React.FC<AboutSectionProps> = ({ onExploreCatalog, lang, settings }) => {
   const isAr = lang === 'ar';
+  const cfg = settings || STORE_CONFIG;
   const ArrowIcon = isAr ? ArrowLeft : ArrowRight;
 
   return (
@@ -36,17 +37,17 @@ export const AboutSection: React.FC<AboutSectionProps> = ({ onExploreCatalog, la
             </span>
             <h2 className="text-3xl font-bold font-serif text-white tracking-tight leading-snug">
               {isAr
-                ? 'نصنع من الضوء سكينة ترتقي بمشاعر المكان وفخامته'
+                ? cfg.aboutTitleAr
                 : 'Sculpting Serenity from Light to Elevate the Soul of the Room'}
             </h2>
             <p className="text-sm text-white/70 leading-relaxed">
               {isAr
-                ? 'تأسس متجر نور سكون في المملكة العربية السعودية برؤية واضحة: تجاوز مفهوم الإنارة التقليدية الصاخبة نحو إضاءة معمارية هادئة تحترم العين وتوزع النور بتوازن مثالي في المجالس والصالات وغرف النوم.'
+                ? cfg.aboutParagraph1Ar
                 : 'Noor Sukoon was established in Saudi Arabia with a singular vision: transcending harsh glaring fixtures into balanced, serene architectural lighting that harmonizes with modern luxury interiors.'}
             </p>
             <p className="text-sm text-white/70 leading-relaxed">
               {isAr
-                ? 'نختار خامات الكريستال النقي، والنحاس المطلي المقاوم للتأكسد، والمحولات الكهربائية المعتمدة وفق معايير هيئة المواصفات والمقاييس والجودة السعودية (SASO)، لنضمن استدامة تدوم لسنوات طويلة.'
+                ? cfg.aboutParagraph2Ar
                 : 'We strictly curate high-refraction crystals, electroplated anti-oxidation brass alloys, and certified transformers compliant with SASO standards.'}
             </p>
             <div className="pt-2">
@@ -124,10 +125,10 @@ export const AboutSection: React.FC<AboutSectionProps> = ({ onExploreCatalog, la
               </div>
               <div>
                 <h3 className="text-xl font-bold font-serif text-white">
-                  {isAr ? 'وثيقة ضمان سنتين من الوكيل المعتمد' : '2-Year Authorized Dealer Warranty'}
+                  {isAr ? cfg.warrantyTitleAr : '2-Year Authorized Dealer Warranty'}
                 </h3>
                 <span className="text-xs text-[#c9a86a] font-medium">
-                  {isAr ? 'خدمة ما بعد البيع المباشرة والصيانة المعتمدة' : 'Official After-Sales & Maintenance Support'}
+                  {isAr ? cfg.warrantySubtitleAr : 'Official After-Sales & Maintenance Support'}
                 </span>
               </div>
             </div>
@@ -136,59 +137,45 @@ export const AboutSection: React.FC<AboutSectionProps> = ({ onExploreCatalog, la
               <span className="text-xs text-white/50 block">{isAr ? 'للمطالبة بالضمان والاستفسار المباشر:' : 'Warranty Inquiries:'}</span>
               <div className="flex flex-col sm:items-end gap-1">
                 <a
-                  href={STORE_CONFIG.whatsappLink}
+                  href={cfg.whatsappLink}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="text-xs font-mono font-bold text-[#c9a86a] hover:underline flex items-center gap-1.5"
                 >
                   <PhoneCall className="w-3.5 h-3.5" />
-                  <span dir="ltr">{STORE_CONFIG.whatsappDisplay}</span>
+                  <span dir="ltr">{cfg.whatsappDisplay}</span>
                 </a>
                 <a
-                  href={`mailto:${STORE_CONFIG.email}`}
+                  href={`mailto:${cfg.email}`}
                   className="text-xs font-mono text-white/60 hover:text-white flex items-center gap-1.5"
                 >
                   <Mail className="w-3.5 h-3.5 text-[#c9a86a]" />
-                  <span dir="ltr">{STORE_CONFIG.email}</span>
+                  <span dir="ltr">{cfg.email}</span>
                 </a>
-                <a
-                  href={`mailto:${STORE_CONFIG.secondaryEmail}`}
-                  className="text-xs font-mono text-white/60 hover:text-white flex items-center gap-1.5"
-                >
-                  <Mail className="w-3.5 h-3.5 text-[#c9a86a]" />
-                  <span dir="ltr">{STORE_CONFIG.secondaryEmail}</span>
-                </a>
+                {cfg.secondaryEmail && (
+                  <a
+                    href={`mailto:${cfg.secondaryEmail}`}
+                    className="text-xs font-mono text-white/60 hover:text-white flex items-center gap-1.5"
+                  >
+                    <Mail className="w-3.5 h-3.5 text-[#c9a86a]" />
+                    <span dir="ltr">{cfg.secondaryEmail}</span>
+                  </a>
+                )}
               </div>
             </div>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6 text-xs text-white/70">
-            <div className="bg-[#181b24] p-4 rounded-xl border border-white/5 space-y-2">
-              <h4 className="font-bold text-white text-sm">{isAr ? '1. المحولات والدوائر الكهربائية' : '1. Electrical Components'}</h4>
-              <p className="leading-relaxed">
-                {isAr
-                  ? 'استبدال فوري وصيانة لأي محول أو شريط إضاءة داخلي يتعطل خلال سنتين من تاريخ الشراء تحت إشراف الوكيل المعتمد.'
-                  : 'Authorized replacement and service for any driver or LED failure occurring within 2 years from purchase.'}
-              </p>
-            </div>
-
-            <div className="bg-[#181b24] p-4 rounded-xl border border-white/5 space-y-2">
-              <h4 className="font-bold text-white text-sm">{isAr ? '2. استبدال قطع الكريستال' : '2. Crystal Replacements'}</h4>
-              <p className="leading-relaxed">
-                {isAr
-                  ? 'نوفر قطع غيار مطابقة للكريستال والزجاج في حال حدوث أي كسر أثناء التركيب أو الاستخدام.'
-                  : 'Matching spare crystals and glass pendants stocked for replacement.'}
-              </p>
-            </div>
-
-            <div className="bg-[#181b24] p-4 rounded-xl border border-white/5 space-y-2">
-              <h4 className="font-bold text-white text-sm">{isAr ? '3. الاسترجاع خلال 14 يوماً' : '3. 14-Day Return Policy'}</h4>
-              <p className="leading-relaxed">
-                {isAr
-                  ? 'يحق للعميل استرجاع أو استبدال المنتج خلال 14 يوماً من الاستلام بحالته الأصلية وكرتونته.'
-                  : 'Full exchange or return within 14 days of delivery in original packaging.'}
-              </p>
-            </div>
+            {cfg.warrantyPolicies.map((policy, idx) => (
+              <div key={idx} className="bg-[#181b24] p-4 rounded-xl border border-white/5 space-y-2">
+                <h4 className="font-bold text-white text-sm">
+                  {isAr ? policy.titleAr : policy.titleEn || policy.titleAr}
+                </h4>
+                <p className="leading-relaxed">
+                  {isAr ? policy.descAr : policy.descEn || policy.descAr}
+                </p>
+              </div>
+            ))}
           </div>
         </div>
       </div>

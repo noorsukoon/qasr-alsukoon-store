@@ -1,7 +1,8 @@
-import { Product, Review } from '../types';
+import { Product, Review, StoreSettings } from '../types';
 import rawProducts from './products.json';
+import { normalizeStoreSettings } from './config';
 
-export const ADMIN_PRODUCTS_STORAGE_KEY = 'sukoon_admin_products_v2';
+export const ADMIN_PRODUCTS_STORAGE_KEY = 'sukoon_admin_products_v3';
 
 const CAT_EN_MAP: Record<string, string> = {
   'ثريات ونجف': 'Chandeliers & Pendants',
@@ -135,11 +136,23 @@ export function enrichProduct(p: any): Product {
   } else if (p.cat === 'سبوت وإضاءة موجهة') {
     catEn = 'Architectural Spotlights';
     if (p.id === 'p18' && !p.nameEn) {
-      nameEn = 'Anti-Glare Deep Recessed Downlight 10W (Black)';
-      descEn = 'Deep baffle optic hiding the light source directly from sight with 700 lumens.';
+      nameEn = 'Anti-Glare Single Spotlight Frame (Pack of 50 or 100)';
+      descEn = 'Shun Fu anti-glare single recessed spotlight frame. Sold exclusively in bulk packs of 50 or 100 units at wholesale rates.';
     } else if (p.id === 'p19' && !p.nameEn) {
-      nameEn = 'Anti-Glare Recessed Downlight 7W (White)';
-      descEn = 'Discreet 7W downlight offering 455 lumens of comfortable natural illumination.';
+      nameEn = 'Dual Anti-Glare Spotlight Frame Hi-Plus (Pack of 50 or 100)';
+      descEn = 'Architectural dual spotlight frame for low-glare ceiling wash. Available in cartons of 50 or 100 units.';
+    } else if (p.id === 'p41' && !p.nameEn) {
+      nameEn = 'Triple Anti-Glare Spotlight Frame Hi-Plus (Pack of 50 or 100)';
+      descEn = 'High-end triple recessed spotlight frame for feature wall washing. Pack of 50 or 100 units.';
+    } else if (p.id === 'p42' && !p.nameEn) {
+      nameEn = 'Sun-C GU10 7W Warm Spotlight Bulbs (Pack of 50 or 100)';
+      descEn = 'High efficiency 7W LED spotlight bulbs with GU10 base and warm 3000K illumination. Wholesale packs of 50 or 100 units.';
+    } else if (p.id === 'p43' && !p.nameEn) {
+      nameEn = 'Ceramic GU10 Starter Sockets (Pack of 50 or 100)';
+      descEn = 'Heat-resistant ceramic porcelain GU10 socket base with insulated silicone wiring. Pack of 50 or 100.';
+    } else if (p.id === 'p44' && !p.nameEn) {
+      nameEn = 'Complete Anti-Glare Spotlight Set (Frame + 7W Bulb + Socket) 50 or 100 Sets';
+      descEn = 'Turnkey anti-glare recessed spotlight kit: includes frame + 7W warm bulb + ceramic socket. Bulk pack of 50 or 100 sets.';
     }
   } else if (p.cat === 'مفاتيح وأفياش') {
     catEn = 'Switches & Outlets';
@@ -176,6 +189,9 @@ export function enrichProduct(p: any): Product {
     descEn,
     rating: p.rating ?? undefined,
     reviewsCount: p.reviewsCount ?? 0,
+    wholesaleOnly: p.wholesaleOnly ?? (p.cat === 'سبوت وإضاءة موجهة'),
+    packOptions: p.packOptions,
+    hidden: Boolean(p.hidden),
   };
 }
 
@@ -212,6 +228,11 @@ export function toRawProductsPayload(products: Product[]): Record<string, unknow
     if (p.best) out.best = true;
     if (p.fresh) out.fresh = true;
     if (p.badge && p.badge.trim()) out.badge = p.badge.trim();
+    if (p.wholesaleOnly) out.wholesaleOnly = true;
+    if (p.hidden) out.hidden = true;
+    if (Array.isArray(p.packOptions) && p.packOptions.length > 0) {
+      out.packOptions = p.packOptions;
+    }
     return out;
   });
 }
@@ -220,18 +241,104 @@ export function serializeProductsForExport(products: Product[]): string {
   return JSON.stringify(toRawProductsPayload(products), null, 2) + '\n';
 }
 
-export function loadProductsFromBrowser(): { products: Product[]; hasLocalEdits: boolean } {
+export function serializeConfigForExport(settings: StoreSettings): string {
+  const normalized = normalizeStoreSettings(settings);
+  const json = JSON.stringify(normalized, null, 2);
+  return `import { StoreSettings } from '../types';
+
+export const STORE_SETTINGS_STORAGE_KEY = 'sukoon_store_settings_v1';
+
+export const STORE_CONFIG: StoreSettings = ${json};
+
+export function normalizeStoreSettings(partial: Partial<StoreSettings>): StoreSettings {
+  const merged: StoreSettings = {
+    ...STORE_CONFIG,
+    ...partial,
+    heroStats: Array.isArray(partial.heroStats) ? partial.heroStats : STORE_CONFIG.heroStats,
+    trustStripItems: Array.isArray(partial.trustStripItems)
+      ? partial.trustStripItems
+      : STORE_CONFIG.trustStripItems,
+    warrantyPolicies: Array.isArray(partial.warrantyPolicies)
+      ? partial.warrantyPolicies
+      : STORE_CONFIG.warrantyPolicies,
+    footerGuarantees: Array.isArray(partial.footerGuarantees)
+      ? partial.footerGuarantees
+      : STORE_CONFIG.footerGuarantees,
+  };
+
+  const cleanPhone = (merged.whatsappRaw || '').replace(/[^\\d]/g, '') || STORE_CONFIG.whatsappRaw;
+  merged.whatsappRaw = cleanPhone;
+  merged.whatsappDisplay = merged.whatsappDisplay?.trim() || cleanPhone;
+  merged.whatsappLink = \`https://wa.me/\${cleanPhone}\`;
+  merged.freeShippingThreshold = Math.max(0, Number(merged.freeShippingThreshold) || 0);
+  merged.shippingFee = Math.max(0, Number(merged.shippingFee) || 0);
+  return merged;
+}
+
+export function loadStoreSettingsFromBrowser(): {
+  settings: StoreSettings;
+  hasLocalSettingsEdits: boolean;
+} {
   try {
-    localStorage.removeItem('sukoon_admin_products_v1');
-    const saved = localStorage.getItem(ADMIN_PRODUCTS_STORAGE_KEY);
+    const saved = localStorage.getItem(STORE_SETTINGS_STORAGE_KEY);
     if (saved) {
       const parsed = JSON.parse(saved);
-      if (Array.isArray(parsed) && parsed.length > 0) {
-        const parsedIds = new Set(parsed.map((p: any) => p.id));
-        const missing = (rawProducts as any[]).filter((rp) => !parsedIds.has(rp.id));
-        const combined = [...parsed, ...missing];
+      if (parsed && typeof parsed === 'object') {
         return {
-          products: combined.map(enrichProduct),
+          settings: normalizeStoreSettings(parsed),
+          hasLocalSettingsEdits: true,
+        };
+      }
+    }
+  } catch (err) {
+    console.error('Failed to read store settings from localStorage:', err);
+  }
+  return {
+    settings: STORE_CONFIG,
+    hasLocalSettingsEdits: false,
+  };
+}
+
+export function saveStoreSettingsToBrowser(settings: StoreSettings): StoreSettings {
+  const normalized = normalizeStoreSettings(settings);
+  try {
+    localStorage.setItem(STORE_SETTINGS_STORAGE_KEY, JSON.stringify(normalized));
+  } catch (err) {
+    console.error('Failed to save store settings to localStorage:', err);
+  }
+  return normalized;
+}
+
+export function resetBrowserStoreSettings(): StoreSettings {
+  try {
+    localStorage.removeItem(STORE_SETTINGS_STORAGE_KEY);
+  } catch (err) {
+    console.error('Failed to reset store settings in localStorage:', err);
+  }
+  return STORE_CONFIG;
+}
+`;
+}
+
+export function loadProductsFromBrowser(): { products: Product[]; hasLocalEdits: boolean } {
+  try {
+    let saved = localStorage.getItem(ADMIN_PRODUCTS_STORAGE_KEY);
+    if (!saved) {
+      const legacy =
+        localStorage.getItem('sukoon_admin_products_v2') ||
+        localStorage.getItem('sukoon_admin_products_v1');
+      if (legacy) {
+        saved = legacy;
+        localStorage.setItem(ADMIN_PRODUCTS_STORAGE_KEY, legacy);
+        localStorage.removeItem('sukoon_admin_products_v1');
+        localStorage.removeItem('sukoon_admin_products_v2');
+      }
+    }
+    if (saved) {
+      const parsed = JSON.parse(saved);
+      if (Array.isArray(parsed)) {
+        return {
+          products: parsed.map(enrichProduct),
           hasLocalEdits: true,
         };
       }
@@ -258,6 +365,8 @@ export function saveProductsToBrowser(products: Product[]): Product[] {
 export function resetBrowserProducts(): Product[] {
   try {
     localStorage.removeItem(ADMIN_PRODUCTS_STORAGE_KEY);
+    localStorage.removeItem('sukoon_admin_products_v2');
+    localStorage.removeItem('sukoon_admin_products_v1');
   } catch (err) {
     console.error('Failed to reset products in localStorage:', err);
   }

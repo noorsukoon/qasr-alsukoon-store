@@ -15,13 +15,13 @@ import {
   ChevronRight,
   ZoomIn,
 } from 'lucide-react';
-import { Product, Review } from '../types';
+import { Product, Review, PackOption, StoreSettings } from '../types';
 import { STORE_CONFIG } from '../data/config';
 
 interface ProductModalProps {
   product: Product | null;
   onClose: () => void;
-  onAddToCart: (product: Product, quantity: number) => void;
+  onAddToCart: (product: Product, quantity: number, selectedPack?: PackOption) => void;
   onToggleWishlist: (product: Product) => void;
   isWishlisted: boolean;
   reviews: Review[];
@@ -29,6 +29,7 @@ interface ProductModalProps {
   relatedProducts: Product[];
   onSelectRelated: (product: Product) => void;
   lang: 'ar' | 'en';
+  settings?: StoreSettings;
 }
 
 const RATING_LABELS_AR: Record<number, string> = {
@@ -58,8 +59,14 @@ export const ProductModal: React.FC<ProductModalProps> = ({
   relatedProducts,
   onSelectRelated,
   lang,
+  settings,
 }) => {
   const isAr = lang === 'ar';
+  const cfg = settings || STORE_CONFIG;
+  const isSpotlight = product?.cat === 'سبوت وإضاءة موجهة' || Boolean(product?.wholesaleOnly);
+  const [selectedPack, setSelectedPack] = useState<PackOption | undefined>(() => {
+    return product?.packOptions && product.packOptions.length > 0 ? product.packOptions[0] : undefined;
+  });
   const [quantity, setQuantity] = useState(1);
   const [activeTab, setActiveTab] = useState<'specs' | 'reviews'>('specs');
   const [addedToast, setAddedToast] = useState(false);
@@ -87,6 +94,11 @@ export const ProductModal: React.FC<ProductModalProps> = ({
     setLightboxOpen(false);
     setAddedToast(false);
     setReviewSubmitted(false);
+    if (product?.packOptions && product.packOptions.length > 0) {
+      setSelectedPack(product.packOptions[0]);
+    } else {
+      setSelectedPack(undefined);
+    }
   }, [product?.id]);
 
   const handlePrevImg = useCallback(() => {
@@ -139,7 +151,9 @@ export const ProductModal: React.FC<ProductModalProps> = ({
 
   const displayedStarCount = Math.round(averageRating);
   const currentImg = galleryImages[activeImgIndex] || product.img;
-  const discount = product.old - product.price;
+  const activePrice = selectedPack ? selectedPack.price : product.price;
+  const activeOldPrice = selectedPack ? (selectedPack.oldPrice || 0) : product.old;
+  const discount = activeOldPrice > activePrice ? activeOldPrice - activePrice : 0;
   const activeRatingValue = hoverRating ?? ratingVal;
   const activeRatingLabel = isAr
     ? RATING_LABELS_AR[activeRatingValue]
@@ -153,7 +167,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
   };
 
   const handleAddToCart = () => {
-    onAddToCart(product, quantity);
+    onAddToCart(product, quantity, selectedPack);
     setAddedToast(true);
     setTimeout(() => setAddedToast(false), 2500);
   };
@@ -179,8 +193,8 @@ export const ProductModal: React.FC<ProductModalProps> = ({
 
   const whatsappMessage = encodeURIComponent(
     isAr
-      ? `السلام عليكم، أود الاستفسار والطلب لمنتج:\n• ${product.name} (${product.code})\n• السعر: ${product.price} ر.س\n• الكمية المطلوبة: ${quantity}`
-      : `Hello, I would like to order:\n• ${product.nameEn || product.name} (${product.code})\n• Price: ${product.price} SAR\n• Quantity: ${quantity}`
+      ? `السلام عليكم، أود الاستفسار والطلب لمنتج:\n• ${product.name} (${product.code})\n${selectedPack ? `• الباقة: ${selectedPack.labelAr} بسعر ${selectedPack.price} ر.س\n` : `• السعر: ${product.price} ر.س\n`}• الكمية المطلوبة: ${quantity} ${isSpotlight ? 'كرتون' : 'قطعة'}`
+      : `Hello, I would like to order:\n• ${product.nameEn || product.name} (${product.code})\n${selectedPack ? `• Pack: ${selectedPack.labelEn} (${selectedPack.price} SAR)\n` : `• Price: ${product.price} SAR\n`}• Quantity: ${quantity} ${isSpotlight ? 'packs' : 'units'}`
   );
 
   return (
@@ -315,17 +329,17 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                     {isAr
                       ? product.warranty
                         ? `الضمان: ${product.warranty}`
-                        : 'ضمان سنتين من الوكيل المعتمد'
+                        : cfg.defaultWarrantyAr
                       : '2-Year authorized dealer warranty'}
                   </span>
                 </div>
                 <div className="flex items-center gap-2">
                   <Truck className="w-4 h-4 text-[#c9a86a] shrink-0" />
-                  <span>{isAr ? 'شحن سريع ومجاني للطلبات فوق 499 ر.س' : 'Free shipping on orders > 499 SAR'}</span>
+                  <span>{isAr ? cfg.freeShippingProductNoteAr : `Free shipping on orders > ${cfg.freeShippingThreshold} SAR`}</span>
                 </div>
                 <div className="flex items-center gap-2">
                   <Sparkles className="w-4 h-4 text-[#c9a86a] shrink-0" />
-                  <span>{isAr ? 'كريستال ومعدن نقي مقاوم للصدأ' : 'Pure crystal & rustproof alloy'}</span>
+                  <span>{isAr ? cfg.productAlloyNoteAr : 'Pure crystal & rustproof alloy'}</span>
                 </div>
               </div>
             </div>
@@ -386,21 +400,83 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                 </button>
 
                 {/* Price & Discount */}
-                <div className="flex items-baseline gap-3 pt-1">
-                  <span className="text-3xl font-bold font-mono text-[#c9a86a] tabular-nums">
-                    {product.price} {isAr ? 'ر.س' : 'SAR'}
-                  </span>
-                  {product.old > product.price && (
-                    <>
-                      <span className="text-sm font-mono text-white/40 line-through tabular-nums">
-                        {product.old} {isAr ? 'ر.س' : 'SAR'}
+                <div className="space-y-1.5 pt-1">
+                  <div className="flex items-baseline gap-3 flex-wrap">
+                    <span className="text-3xl font-bold font-mono text-[#c9a86a] tabular-nums">
+                      {activePrice} {isAr ? 'ر.س' : 'SAR'}
+                    </span>
+                    {selectedPack && (
+                      <span className="text-xs font-semibold text-[#e9d5ab] bg-[#c9a86a]/15 px-2.5 py-0.5 rounded border border-[#c9a86a]/30">
+                        {isAr ? selectedPack.labelAr : selectedPack.labelEn}
                       </span>
-                      <span className="text-xs font-semibold text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/20">
-                        {isAr ? `وفرت ${Number(discount.toFixed(2))} ر.س` : `Saved ${Number(discount.toFixed(2))} SAR`}
-                      </span>
-                    </>
+                    )}
+                    {activeOldPrice > activePrice && (
+                      <>
+                        <span className="text-sm font-mono text-white/40 line-through tabular-nums">
+                          {activeOldPrice} {isAr ? 'ر.س' : 'SAR'}
+                        </span>
+                        <span className="text-xs font-semibold text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/20">
+                          {isAr ? `وفرت ${Number(discount.toFixed(2))} ر.س` : `Saved ${Number(discount.toFixed(2))} SAR`}
+                        </span>
+                      </>
+                    )}
+                  </div>
+                  {isSpotlight && (
+                    <p className="text-[11px] text-amber-300/90 font-medium">
+                      {isAr
+                        ? 'تنبيه: هذا الصنف متاح للبيع بالكرتون فقط (50 أو 100 حبة) ولا يباع بالحبة المفردة.'
+                        : 'Wholesale packs only (50 or 100 units per carton) — single unit sale not available.'}
+                    </p>
                   )}
                 </div>
+
+                {/* Wholesale Pack Selector (50 / 100) */}
+                {product.packOptions && product.packOptions.length > 0 && (
+                  <div className="bg-[#181b24] border border-[#c9a86a]/30 rounded-xl p-3.5 space-y-2.5">
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="font-bold text-[#e9d5ab]">
+                        {isAr ? 'اختر حجم الكرتون / الباقة:' : 'Select Carton / Pack Size:'}
+                      </span>
+                      <span className="text-[11px] text-white/50">
+                        {isAr ? 'البيع بالكمية (50 أو 100)' : 'Bulk Pack (50 or 100)'}
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-2 gap-2.5">
+                      {product.packOptions.map((pack) => {
+                        const isSelected = selectedPack?.qty === pack.qty;
+                        return (
+                          <button
+                            key={pack.qty}
+                            type="button"
+                            onClick={() => setSelectedPack(pack)}
+                            className={`p-3 rounded-lg border text-start transition-all ${
+                              isSelected
+                                ? 'bg-[#c9a86a]/15 border-[#c9a86a] ring-1 ring-[#c9a86a]/50'
+                                : 'bg-[#0f1118] border-white/10 hover:border-white/30'
+                            }`}
+                          >
+                            <div className="flex items-center justify-between gap-1">
+                              <span className={`text-xs font-bold ${isSelected ? 'text-[#e9d5ab]' : 'text-white'}`}>
+                                {isAr ? pack.labelAr : pack.labelEn}
+                              </span>
+                              {isSelected && <Check className="w-3.5 h-3.5 text-[#c9a86a] shrink-0" />}
+                            </div>
+                            <div className="mt-1 flex items-baseline gap-2">
+                              <span className="text-sm font-mono font-bold text-[#c9a86a] tabular-nums">
+                                {pack.price} {isAr ? 'ر.س' : 'SAR'}
+                              </span>
+                              {pack.oldPrice && pack.oldPrice > pack.price && (
+                                <span className="text-[10px] font-mono text-white/40 line-through tabular-nums">
+                                  {pack.oldPrice}
+                                </span>
+                              )}
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
 
                 {/* Description */}
                 <p className="text-sm text-white/70 leading-relaxed">
@@ -410,7 +486,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                 {/* Stock status indicator */}
                 <div className="flex items-center gap-2 text-xs text-emerald-400 font-medium">
                   <span className="w-2 h-2 rounded-full bg-emerald-400"></span>
-                  <span>{isAr ? 'متوفر في المستودع وجاهز للشحن الفوري' : 'In stock and ready for immediate dispatch'}</span>
+                  <span>{isAr ? cfg.productStockTextAr : 'In stock and ready for immediate dispatch'}</span>
                 </div>
 
                 {/* Specs & Reviews Tabs */}
@@ -730,15 +806,15 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                     <ShoppingBag className="w-4 h-4" />
                     <span>
                       {isAr
-                        ? `إضافة للسلة (${Number((product.price * quantity).toFixed(2))} ر.س)`
-                        : `Add to Cart (${Number((product.price * quantity).toFixed(2))} SAR)`}
+                        ? `إضافة للسلة (${Number((activePrice * quantity).toFixed(2))} ر.س)`
+                        : `Add to Cart (${Number((activePrice * quantity).toFixed(2))} SAR)`}
                     </span>
                   </button>
                 </div>
 
                 {/* Direct WhatsApp Ordering */}
                 <a
-                  href={`https://wa.me/${STORE_CONFIG.whatsappRaw}?text=${whatsappMessage}`}
+                  href={`https://wa.me/${cfg.whatsappRaw}?text=${whatsappMessage}`}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="w-full py-2.5 px-4 bg-[#25d366]/15 hover:bg-[#25d366]/25 border border-[#25d366]/30 text-[#25d366] text-xs font-bold rounded-lg flex items-center justify-center gap-2 transition-colors"
@@ -746,8 +822,8 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                   <MessageCircle className="w-4 h-4" />
                   <span>
                     {isAr
-                      ? `طلب واستشارة فورية عبر واتساب (${STORE_CONFIG.whatsappDisplay})`
-                      : `Direct WhatsApp (${STORE_CONFIG.whatsappDisplay})`}
+                      ? `طلب واستشارة فورية عبر واتساب (${cfg.whatsappDisplay})`
+                      : `Direct WhatsApp (${cfg.whatsappDisplay})`}
                   </span>
                 </a>
 
@@ -794,7 +870,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                         {isAr ? rel.name : rel.nameEn}
                       </h5>
                       <span className="text-xs font-mono font-bold text-[#c9a86a] tabular-nums">
-                        {rel.price} {isAr ? 'ر.س' : 'SAR'}
+                        {rel.packOptions && rel.packOptions.length > 0 ? rel.packOptions[0].price : rel.price} {isAr ? 'ر.س' : 'SAR'}
                       </span>
                     </div>
                   </div>

@@ -10,18 +10,19 @@ import {
   ArrowLeft, 
   ArrowRight
 } from 'lucide-react';
-import { CartItem } from '../types';
+import { CartItem, StoreSettings } from '../types';
 import { STORE_CONFIG } from '../data/config';
 
 interface CartDrawerProps {
   isOpen: boolean;
   onClose: () => void;
   items: CartItem[];
-  onUpdateQuantity: (productId: string, delta: number) => void;
-  onRemoveItem: (productId: string) => void;
+  onUpdateQuantity: (productId: string, delta: number, packQty?: number) => void;
+  onRemoveItem: (productId: string, packQty?: number) => void;
   onClearCart: () => void;
   onOpenCheckout: () => void;
   lang: 'ar' | 'en';
+  settings?: StoreSettings;
 }
 
 export const CartDrawer: React.FC<CartDrawerProps> = ({
@@ -33,35 +34,56 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
   onClearCart: _onClearCart,
   onOpenCheckout,
   lang,
+  settings,
 }) => {
   if (!isOpen) return null;
 
   const isAr = lang === 'ar';
+  const cfg = settings || STORE_CONFIG;
   const ArrowIcon = isAr ? ArrowLeft : ArrowRight;
 
   // Calculations
-  const subtotal = Number(items.reduce((sum, item) => sum + item.product.price * item.quantity, 0).toFixed(2));
-  const freeShippingThreshold = 499;
-  const shipping = subtotal >= freeShippingThreshold || items.length === 0 ? 0 : 35;
+  const getItemUnitPrice = (item: CartItem) =>
+    item.selectedPack ? item.selectedPack.price : item.product.price;
+
+  const subtotal = Number(
+    items.reduce((sum, item) => sum + getItemUnitPrice(item) * item.quantity, 0).toFixed(2)
+  );
+  const freeShippingThreshold = cfg.freeShippingThreshold;
+  const shipping =
+    items.length === 0 || freeShippingThreshold === 0 || subtotal >= freeShippingThreshold
+      ? 0
+      : cfg.shippingFee;
   const grandTotal = Number(Math.max(0, subtotal + shipping).toFixed(2));
   const vatAmount = Number(((grandTotal * 15) / 115).toFixed(2)); // 15% inclusive VAT
 
-  const progressPercent = Math.min(100, Math.round((subtotal / freeShippingThreshold) * 100));
+  const progressPercent =
+    freeShippingThreshold <= 0
+      ? 100
+      : Math.min(100, Math.round((subtotal / freeShippingThreshold) * 100));
   const remainingForFreeShipping = Math.max(0, Number((freeShippingThreshold - subtotal).toFixed(2)));
 
   // WhatsApp cart message
   const whatsappCartMessage = encodeURIComponent(
     isAr
-      ? `السلام عليكم، أود تأكيد طلبي من متجر نور سكون:\n\n` +
+      ? `السلام عليكم، أود تأكيد طلبي من متجر ${cfg.nameAr}:\n\n` +
         items
-          .map((i, idx) => `${idx + 1}. ${i.product.name} (${i.product.code}) × ${i.quantity} = ${Number((i.product.price * i.quantity).toFixed(2))} ر.س`)
+          .map((i, idx) => {
+            const unitPrice = getItemUnitPrice(i);
+            const packNote = i.selectedPack ? ` [${i.selectedPack.labelAr}]` : '';
+            return `${idx + 1}. ${i.product.name}${packNote} (${i.product.code}) × ${i.quantity} = ${Number((unitPrice * i.quantity).toFixed(2))} ر.س`;
+          })
           .join('\n') +
         `\n\n• المجموع الفرعي: ${subtotal} ر.س` +
         `\n• الشحن: ${shipping === 0 ? 'مجاني' : `${shipping} ر.س`}` +
         `\n• الإجمالي النهائي: ${grandTotal} ر.س\n\nيرجى تزويدي بالخطوات وتأكيد العنوان.`
-      : `Hello, I would like to place an order from Noor Sukoon:\n\n` +
+      : `Hello, I would like to place an order from ${cfg.nameEn}:\n\n` +
         items
-          .map((i, idx) => `${idx + 1}. ${i.product.nameEn || i.product.name} × ${i.quantity} = ${Number((i.product.price * i.quantity).toFixed(2))} SAR`)
+          .map((i, idx) => {
+            const unitPrice = getItemUnitPrice(i);
+            const packNote = i.selectedPack ? ` [${i.selectedPack.labelEn}]` : '';
+            return `${idx + 1}. ${i.product.nameEn || i.product.name}${packNote} × ${i.quantity} = ${Number((unitPrice * i.quantity).toFixed(2))} SAR`;
+          })
           .join('\n') +
         `\n\n• Subtotal: ${subtotal} SAR` +
         `\n• Shipping: ${shipping === 0 ? 'Free' : `${shipping} SAR`}` +
@@ -105,7 +127,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                 <Truck className="w-3.5 h-3.5 text-[#c9a86a]" />
                 {remainingForFreeShipping === 0 ? (
                   <span className="text-[#c9a86a] font-bold">
-                    {isAr ? 'تهانينا! حصلت على شحن مجاني لكافة مدن المملكة 🎉' : 'You unlocked Free Shipping across KSA! 🎉'}
+                    {isAr ? cfg.freeShippingUnlockedAr : 'You unlocked Free Shipping across KSA! 🎉'}
                   </span>
                 ) : (
                   <span>
@@ -151,9 +173,13 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                 </button>
               </div>
             ) : (
-              items.map((item) => (
+              items.map((item) => {
+                const packQty = item.selectedPack?.qty;
+                const unitPrice = getItemUnitPrice(item);
+                const rowKey = `${item.product.id}__${packQty ?? 'unit'}`;
+                return (
                 <div
-                  key={item.product.id}
+                  key={rowKey}
                   className="bg-[#181b24] border border-white/5 rounded-xl p-3.5 flex gap-3.5 items-center justify-between"
                 >
                   {/* Thumbnail */}
@@ -174,8 +200,13 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                     <span className="text-[10px] text-white/40 block">
                       {item.product.code} · {item.product.watt}
                     </span>
+                    {item.selectedPack && (
+                      <span className="inline-block text-[10px] font-bold text-[#e9d5ab] bg-[#c9a86a]/15 border border-[#c9a86a]/30 px-1.5 py-0.5 rounded mt-1">
+                        {isAr ? item.selectedPack.labelAr : item.selectedPack.labelEn}
+                      </span>
+                    )}
                     <div className="text-xs font-mono font-bold text-[#c9a86a] mt-1 tabular-nums">
-                      {item.product.price} {isAr ? 'ر.س' : 'SAR'}
+                      {unitPrice} {isAr ? 'ر.س' : 'SAR'}
                     </div>
                   </div>
 
@@ -183,7 +214,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                   <div className="flex flex-col items-end gap-2 shrink-0">
                     <div className="flex items-center border border-white/10 rounded-lg bg-[#12151c] p-0.5">
                       <button
-                        onClick={() => onUpdateQuantity(item.product.id, -1)}
+                        onClick={() => onUpdateQuantity(item.product.id, -1, packQty)}
                         className="w-6 h-6 rounded flex items-center justify-center text-white/70 hover:text-white hover:bg-white/10"
                         aria-label="Decrease quantity"
                       >
@@ -193,7 +224,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                         {item.quantity}
                       </span>
                       <button
-                        onClick={() => onUpdateQuantity(item.product.id, 1)}
+                        onClick={() => onUpdateQuantity(item.product.id, 1, packQty)}
                         className="w-6 h-6 rounded flex items-center justify-center text-white/70 hover:text-white hover:bg-white/10"
                         aria-label="Increase quantity"
                       >
@@ -202,7 +233,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                     </div>
 
                     <button
-                      onClick={() => onRemoveItem(item.product.id)}
+                      onClick={() => onRemoveItem(item.product.id, packQty)}
                       className="text-white/40 hover:text-rose-400 p-1 text-[11px] flex items-center gap-1 transition-colors"
                       title={isAr ? 'حذف من السلة' : 'Remove item'}
                     >
@@ -211,7 +242,8 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                     </button>
                   </div>
                 </div>
-              ))
+                );
+              })
             )}
           </div>
 
@@ -263,13 +295,13 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                 </button>
 
                 <a
-                  href={`https://wa.me/${STORE_CONFIG.whatsappRaw}?text=${whatsappCartMessage}`}
+                  href={`https://wa.me/${cfg.whatsappRaw}?text=${whatsappCartMessage}`}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="w-full py-2.5 bg-[#25d366]/15 hover:bg-[#25d366]/25 border border-[#25d366]/30 text-[#25d366] text-xs font-bold rounded-lg flex items-center justify-center gap-2 transition-colors"
                 >
                   <MessageCircle className="w-4 h-4" />
-                  <span>{isAr ? `إرسال السلة عبر واتساب (${STORE_CONFIG.whatsappDisplay})` : `Checkout via WhatsApp (${STORE_CONFIG.whatsappDisplay})`}</span>
+                  <span>{isAr ? `إرسال السلة عبر واتساب (${cfg.whatsappDisplay})` : `Checkout via WhatsApp (${cfg.whatsappDisplay})`}</span>
                 </a>
               </div>
             </div>

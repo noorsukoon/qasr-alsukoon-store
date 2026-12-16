@@ -12,14 +12,18 @@ import { AboutSection } from './components/AboutSection';
 import { Footer } from './components/Footer';
 
 import { MessageCircle } from 'lucide-react';
-import { Product, CartItem, Order, Review, ViewMode, FilterState } from './types';
+import { Product, CartItem, Order, Review, ViewMode, FilterState, PackOption, StoreSettings } from './types';
 import {
   INITIAL_REVIEWS,
   loadProductsFromBrowser,
   saveProductsToBrowser,
   resetBrowserProducts,
 } from './data/products';
-import { STORE_CONFIG } from './data/config';
+import {
+  loadStoreSettingsFromBrowser,
+  saveStoreSettingsToBrowser,
+  resetBrowserStoreSettings,
+} from './data/config';
 import { AdminDashboard } from './components/AdminDashboard';
 
 function checkIsAdminPath(): boolean {
@@ -44,6 +48,18 @@ export default function App() {
     products: Product[];
     hasLocalEdits: boolean;
   }>(() => loadProductsFromBrowser());
+
+  // Only non-hidden products are shown to customers on the storefront
+  const visibleProducts = React.useMemo(
+    () => products.filter((p) => !p.hidden),
+    [products]
+  );
+
+  // Live store settings state (texts, shipping, promo bar, policies)
+  const [{ settings, hasLocalSettingsEdits }, setSettingsState] = useState<{
+    settings: StoreSettings;
+    hasLocalSettingsEdits: boolean;
+  }>(() => loadStoreSettingsFromBrowser());
 
   // Persistence helpers
   const [cart, setCart] = useState<CartItem[]>(() => {
@@ -161,25 +177,34 @@ export default function App() {
   }, [reviews]);
 
   // Cart actions
-  const handleAddToCart = (product: Product, quantity = 1) => {
+  const handleAddToCart = (product: Product, quantity = 1, selectedPack?: PackOption) => {
+    const resolvedPack =
+      selectedPack ??
+      (product.packOptions && product.packOptions.length > 0 ? product.packOptions[0] : undefined);
+
     setCart((prev) => {
-      const existing = prev.find((item) => item.product.id === product.id);
+      const existing = prev.find(
+        (item) =>
+          item.product.id === product.id &&
+          (item.selectedPack?.qty ?? undefined) === (resolvedPack?.qty ?? undefined)
+      );
       if (existing) {
         return prev.map((item) =>
-          item.product.id === product.id
+          item.product.id === product.id &&
+          (item.selectedPack?.qty ?? undefined) === (resolvedPack?.qty ?? undefined)
             ? { ...item, quantity: item.quantity + quantity }
             : item
         );
       }
-      return [...prev, { product, quantity }];
+      return [...prev, { product, quantity, selectedPack: resolvedPack }];
     });
   };
 
-  const handleUpdateQuantity = (productId: string, delta: number) => {
+  const handleUpdateQuantity = (productId: string, delta: number, packQty?: number) => {
     setCart((prev) =>
       prev
         .map((item) => {
-          if (item.product.id === productId) {
+          if (item.product.id === productId && (item.selectedPack?.qty ?? undefined) === packQty) {
             const newQty = item.quantity + delta;
             return newQty > 0 ? { ...item, quantity: newQty } : null;
           }
@@ -189,8 +214,12 @@ export default function App() {
     );
   };
 
-  const handleRemoveFromCart = (productId: string) => {
-    setCart((prev) => prev.filter((item) => item.product.id !== productId));
+  const handleRemoveFromCart = (productId: string, packQty?: number) => {
+    setCart((prev) =>
+      prev.filter(
+        (item) => !(item.product.id === productId && (item.selectedPack?.qty ?? undefined) === packQty)
+      )
+    );
   };
 
   const handleClearCart = () => {
@@ -286,9 +315,22 @@ export default function App() {
   };
 
   // Computations for Cart totals
-  const cartSubtotal = Number(cart.reduce((sum, item) => sum + item.product.price * item.quantity, 0).toFixed(2));
+  const cartSubtotal = Number(
+    cart
+      .reduce(
+        (sum, item) =>
+          sum + (item.selectedPack ? item.selectedPack.price : item.product.price) * item.quantity,
+        0
+      )
+      .toFixed(2)
+  );
   const cartCount = cart.reduce((sum, item) => sum + item.quantity, 0);
-  const shipping = cartSubtotal >= 499 || cart.length === 0 ? 0 : 35;
+  const shipping =
+    cart.length === 0 ||
+    settings.freeShippingThreshold === 0 ||
+    cartSubtotal >= settings.freeShippingThreshold
+      ? 0
+      : settings.shippingFee;
   const cartGrandTotal = Number(Math.max(0, cartSubtotal + shipping).toFixed(2));
 
   // Admin product actions
@@ -300,6 +342,17 @@ export default function App() {
   const handleResetProducts = () => {
     const original = resetBrowserProducts();
     setProductsState({ products: original, hasLocalEdits: false });
+  };
+
+  // Admin store settings actions
+  const handleUpdateSettings = (updated: StoreSettings) => {
+    const saved = saveStoreSettingsToBrowser(updated);
+    setSettingsState({ settings: saved, hasLocalSettingsEdits: true });
+  };
+
+  const handleResetSettings = () => {
+    const original = resetBrowserStoreSettings();
+    setSettingsState({ settings: original, hasLocalSettingsEdits: false });
   };
 
   const handleEnterAdmin = () => {
@@ -321,6 +374,10 @@ export default function App() {
         hasLocalEdits={hasLocalEdits}
         onUpdateProducts={handleUpdateProducts}
         onResetProducts={handleResetProducts}
+        settings={settings}
+        hasLocalSettingsEdits={hasLocalSettingsEdits}
+        onUpdateSettings={handleUpdateSettings}
+        onResetSettings={handleResetSettings}
         onExitAdmin={handleExitAdmin}
       />
     );
@@ -340,6 +397,7 @@ export default function App() {
         onSearchClick={handleSearchClick}
         lang={lang}
         onToggleLang={() => setLang(lang === 'ar' ? 'en' : 'ar')}
+        settings={settings}
       />
 
       {/* Main View Router */}
@@ -347,7 +405,7 @@ export default function App() {
         {currentView === 'home' && (
           <>
             <Hero
-              products={products}
+              products={visibleProducts}
               onSelectCategory={handleSelectCategoryFromHero}
               onExploreCatalog={() => {
                 const el = document.getElementById('catalog-section');
@@ -356,9 +414,10 @@ export default function App() {
               }}
               onOpenCalculator={() => setCurrentView('calculator')}
               lang={lang}
+              settings={settings}
             />
             <Catalog
-              products={products}
+              products={visibleProducts}
               filterState={filterState}
               onFilterChange={(newFilters) => setFilterState((prev) => ({ ...prev, ...newFilters }))}
               onSelectProduct={(p) => setSelectedProduct(p)}
@@ -366,6 +425,7 @@ export default function App() {
               onToggleWishlist={handleToggleWishlist}
               isWishlisted={isWishlisted}
               lang={lang}
+              settings={settings}
             />
             <LightingCalculator
               onFilterMatching={handleFilterMatchingFromCalculator}
@@ -374,13 +434,14 @@ export default function App() {
             <AboutSection
               onExploreCatalog={() => setCurrentView('catalog')}
               lang={lang}
+              settings={settings}
             />
           </>
         )}
 
         {currentView === 'catalog' && (
           <Catalog
-            products={products}
+            products={visibleProducts}
             filterState={filterState}
             onFilterChange={(newFilters) => setFilterState((prev) => ({ ...prev, ...newFilters }))}
             onSelectProduct={(p) => setSelectedProduct(p)}
@@ -388,6 +449,7 @@ export default function App() {
             onToggleWishlist={handleToggleWishlist}
             isWishlisted={isWishlisted}
             lang={lang}
+            settings={settings}
           />
         )}
 
@@ -406,29 +468,31 @@ export default function App() {
           <AboutSection
             onExploreCatalog={() => setCurrentView('catalog')}
             lang={lang}
+            settings={settings}
           />
         )}
       </main>
 
       {/* Footer */}
-      <Footer onNavigate={handleNavigate} onOpenAdmin={handleEnterAdmin} lang={lang} />
+      <Footer onNavigate={handleNavigate} onOpenAdmin={handleEnterAdmin} lang={lang} settings={settings} />
 
       {/* Product Detail Modal */}
       <ProductModal
         product={selectedProduct}
         onClose={() => setSelectedProduct(null)}
-        onAddToCart={(p, q) => handleAddToCart(p, q)}
+        onAddToCart={(p, q, pack) => handleAddToCart(p, q, pack)}
         onToggleWishlist={handleToggleWishlist}
         isWishlisted={selectedProduct ? isWishlisted(selectedProduct.id) : false}
         reviews={reviews}
         onAddReview={handleAddReview}
         relatedProducts={
           selectedProduct
-            ? products.filter((p) => p.cat === selectedProduct.cat && p.id !== selectedProduct.id)
+            ? visibleProducts.filter((p) => p.cat === selectedProduct.cat && p.id !== selectedProduct.id)
             : []
         }
         onSelectRelated={(p) => setSelectedProduct(p)}
         lang={lang}
+        settings={settings}
       />
 
       {/* Cart Slide-Over Drawer */}
@@ -441,6 +505,7 @@ export default function App() {
         onClearCart={handleClearCart}
         onOpenCheckout={() => setCheckoutOpen(true)}
         lang={lang}
+        settings={settings}
       />
 
       {/* Checkout Modal */}
@@ -453,6 +518,7 @@ export default function App() {
         grandTotal={cartGrandTotal}
         onOrderSuccess={handleOrderSuccess}
         lang={lang}
+        settings={settings}
       />
 
       {/* Wishlist Modal */}
@@ -470,7 +536,7 @@ export default function App() {
 
       {/* Floating WhatsApp Quick Action */}
       <a
-        href={STORE_CONFIG.whatsappLink}
+        href={settings.whatsappLink}
         target="_blank"
         rel="noopener noreferrer"
         className="fixed bottom-6 end-6 z-40 flex items-center gap-2.5 px-4 py-3 bg-[#25d366] hover:bg-[#20ba59] text-[#0c0d10] font-bold text-xs rounded-full shadow-2xl hover:scale-105 active:scale-95 transition-all shadow-[#25d366]/30 group"
@@ -478,7 +544,7 @@ export default function App() {
       >
         <MessageCircle className="w-5 h-5 text-[#0c0d10] fill-current" />
         <span className="hidden sm:inline font-sans">
-          {lang === 'ar' ? `واتساب المتجر (${STORE_CONFIG.whatsappDisplay})` : `WhatsApp (${STORE_CONFIG.whatsappDisplay})`}
+          {lang === 'ar' ? `واتساب المتجر (${settings.whatsappDisplay})` : `WhatsApp (${settings.whatsappDisplay})`}
         </span>
       </a>
     </div>

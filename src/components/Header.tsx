@@ -11,7 +11,7 @@ import {
   PhoneCall,
   Globe
 } from 'lucide-react';
-import { ViewMode } from '../types';
+import { ViewMode, StoreSettings } from '../types';
 import { STORE_CONFIG } from '../data/config';
 
 interface HeaderProps {
@@ -25,6 +25,7 @@ interface HeaderProps {
   onSearchClick: () => void;
   lang: 'ar' | 'en';
   onToggleLang: () => void;
+  settings?: StoreSettings;
 }
 
 export const Header: React.FC<HeaderProps> = ({
@@ -38,23 +39,25 @@ export const Header: React.FC<HeaderProps> = ({
   onSearchClick,
   lang,
   onToggleLang,
+  settings,
 }) => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [promoDismissed, setPromoDismissed] = useState(false);
 
   const isAr = lang === 'ar';
+  const cfg = settings || STORE_CONFIG;
 
   return (
     <header className="sticky top-0 z-40 w-full bg-[#0d0f14]/95 backdrop-blur-md border-b border-white/10 transition-colors">
       {/* Promotional Top Bar */}
-      {!promoDismissed && (
+      {cfg.showPromoBar && !promoDismissed && (
         <div className="bg-gradient-to-r from-[#1c160c] via-[#2a2012] to-[#1c160c] border-b border-[#c9a86a]/20 px-4 py-2 text-xs text-[#e8cfa1] flex items-center justify-between">
           <div className="mx-auto flex items-center gap-2 font-medium tracking-wide">
             <Sparkles className="w-3.5 h-3.5 text-[#c9a86a] shrink-0" />
             <span>
               {isAr
-                ? 'شحن مجاني لكافة مدن المملكة للطلبات فوق 499 ر.س · ضمان سنتين من الوكيل المعتمد'
-                : 'Free shipping across KSA on orders above 499 SAR · 2-Year Authorized Dealer Warranty'}
+                ? cfg.promoTextAr
+                : cfg.promoTextEn || cfg.promoTextAr}
             </span>
           </div>
           <button
@@ -84,10 +87,10 @@ export const Header: React.FC<HeaderProps> = ({
             </div>
             <div>
               <span className="text-xl md:text-2xl font-bold tracking-tight text-white block font-serif">
-                {isAr ? STORE_CONFIG.nameAr : STORE_CONFIG.nameEn}
+                {isAr ? cfg.nameAr : cfg.nameEn}
               </span>
               <span className="text-[11px] text-[#c9a86a] tracking-widest uppercase block -mt-1 font-medium">
-                {isAr ? STORE_CONFIG.taglineAr : STORE_CONFIG.taglineEn}
+                {isAr ? cfg.taglineAr : cfg.taglineEn}
               </span>
             </div>
           </button>
@@ -279,13 +282,13 @@ export const Header: React.FC<HeaderProps> = ({
               <span>{isAr ? 'English Language' : 'اللغة العربية'}</span>
             </button>
             <a
-              href={STORE_CONFIG.whatsappLink}
+              href={cfg.whatsappLink}
               target="_blank"
               rel="noopener noreferrer"
               className="flex items-center gap-1.5 text-xs text-[#c9a86a] font-mono"
             >
               <PhoneCall className="w-3.5 h-3.5" />
-              <span dir="ltr">{STORE_CONFIG.whatsappDisplay}</span>
+              <span dir="ltr">{cfg.whatsappDisplay}</span>
             </a>
           </div>
         </div>

@@ -17,7 +17,7 @@ import {
   MapPin,
   FileText
 } from 'lucide-react';
-import { CartItem, Order } from '../types';
+import { CartItem, Order, StoreSettings } from '../types';
 import { SAUDI_CITIES } from '../data/products';
 import { STORE_CONFIG } from '../data/config';
 
@@ -30,6 +30,7 @@ interface CheckoutModalProps {
   grandTotal: number;
   onOrderSuccess: (order: Order) => void;
   lang: 'ar' | 'en';
+  settings?: StoreSettings;
 }
 
 export const CheckoutModal: React.FC<CheckoutModalProps> = ({
@@ -41,10 +42,12 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
   grandTotal,
   onOrderSuccess,
   lang,
+  settings,
 }) => {
   if (!isOpen) return null;
 
   const isAr = lang === 'ar';
+  const cfg = settings || STORE_CONFIG;
   const ArrowIcon = isAr ? ArrowLeft : ArrowRight;
 
   const [step, setStep] = useState<'form' | 'success'>('form');
@@ -425,16 +428,23 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                 {/* Items list */}
                 <div className="pt-2 border-t border-white/10 space-y-2">
                   <span className="text-white/40 block">{isAr ? 'المنتجات المطلوبة:' : 'Ordered Items:'}</span>
-                  {createdOrder.items.map((item) => (
-                    <div key={item.product.id} className="flex justify-between text-white/90">
-                      <span>
-                        {isAr ? item.product.name : item.product.nameEn} ({item.product.code}) × {item.quantity}
-                      </span>
-                      <span className="font-mono font-bold text-[#c9a86a] tabular-nums">
-                        {Number((item.product.price * item.quantity).toFixed(2))} {isAr ? 'ر.س' : 'SAR'}
-                      </span>
-                    </div>
-                  ))}
+                  {createdOrder.items.map((item) => {
+                    const unitPrice = item.selectedPack ? item.selectedPack.price : item.product.price;
+                    const packLabel = item.selectedPack
+                      ? ` · ${isAr ? item.selectedPack.labelAr : item.selectedPack.labelEn}`
+                      : '';
+                    return (
+                      <div key={`${item.product.id}__${item.selectedPack?.qty ?? 'unit'}`} className="flex justify-between text-white/90">
+                        <span>
+                          {isAr ? item.product.name : item.product.nameEn}
+                          {packLabel} ({item.product.code}) × {item.quantity}
+                        </span>
+                        <span className="font-mono font-bold text-[#c9a86a] tabular-nums">
+                          {Number((unitPrice * item.quantity).toFixed(2))} {isAr ? 'ر.س' : 'SAR'}
+                        </span>
+                      </div>
+                    );
+                  })}
                 </div>
 
                 {/* Totals */}
@@ -451,17 +461,17 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
             <div className="space-y-2 pt-2">
               {createdOrder && (
                 <a
-                  href={`https://wa.me/${STORE_CONFIG.whatsappRaw}?text=${encodeURIComponent(
+                  href={`https://wa.me/${cfg.whatsappRaw}?text=${encodeURIComponent(
                     isAr
-                      ? `مرحباً نور سكون، قمت بإتمام طلب جديد عبر المتجر الإلكتروني:\n• رقم الطلب: ${createdOrder.id}\n• الاسم: ${createdOrder.customer.name}\n• الجوال: ${createdOrder.customer.phone}\n• المدينة: ${createdOrder.customer.city}\n• الإجمالي: ${createdOrder.total} ر.س\n• طريقة الدفع: ${createdOrder.paymentMethod === 'cod' ? 'عند الاستلام' : 'إلكتروني'}`
-                      : `Hello Noor Sukoon, I placed a new order:\n• Order ID: ${createdOrder.id}\n• Name: ${createdOrder.customer.name}\n• Phone: ${createdOrder.customer.phone}\n• Total: ${createdOrder.total} SAR`
+                      ? `مرحباً ${cfg.nameAr}، قمت بإتمام طلب جديد عبر المتجر الإلكتروني:\n• رقم الطلب: ${createdOrder.id}\n• الاسم: ${createdOrder.customer.name}\n• الجوال: ${createdOrder.customer.phone}\n• المدينة: ${createdOrder.customer.city}\n• الإجمالي: ${createdOrder.total} ر.س\n• طريقة الدفع: ${createdOrder.paymentMethod === 'cod' ? 'عند الاستلام' : 'إلكتروني'}`
+                      : `Hello ${cfg.nameEn}, I placed a new order:\n• Order ID: ${createdOrder.id}\n• Name: ${createdOrder.customer.name}\n• Phone: ${createdOrder.customer.phone}\n• Total: ${createdOrder.total} SAR`
                   )}`}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="w-full py-2.5 bg-[#25d366]/20 hover:bg-[#25d366]/30 border border-[#25d366]/40 text-[#25d366] text-xs font-bold rounded-lg flex items-center justify-center gap-2 transition-colors"
                 >
                   <MessageCircle className="w-4 h-4" />
-                  <span>{isAr ? `إشعار المتجر بالطلب عبر واتساب (${STORE_CONFIG.whatsappDisplay})` : `Notify Store on WhatsApp (${STORE_CONFIG.whatsappDisplay})`}</span>
+                  <span>{isAr ? `إشعار المتجر بالطلب عبر واتساب (${cfg.whatsappDisplay})` : `Notify Store on WhatsApp (${cfg.whatsappDisplay})`}</span>
                 </a>
               )}
 

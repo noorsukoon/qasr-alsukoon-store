@@ -23,9 +23,20 @@ import {
   ShieldCheck,
   Tag,
   Layers,
+  Truck,
+  Type,
+  Upload,
+  Package,
+  Megaphone,
+  Save,
 } from 'lucide-react';
-import { Product } from '../types';
-import { CATEGORIES, serializeProductsForExport } from '../data/products';
+import { Product, StoreSettings, PackOption } from '../types';
+import {
+  CATEGORIES,
+  serializeProductsForExport,
+  serializeConfigForExport,
+  enrichProduct,
+} from '../data/products';
 import { STORE_CONFIG } from '../data/config';
 import { sha256Hex } from '../utils/sha256';
 
@@ -34,6 +45,10 @@ interface AdminDashboardProps {
   hasLocalEdits: boolean;
   onUpdateProducts: (updated: Product[]) => void;
   onResetProducts: () => void;
+  settings: StoreSettings;
+  hasLocalSettingsEdits: boolean;
+  onUpdateSettings: (updated: StoreSettings) => void;
+  onResetSettings: () => void;
   onExitAdmin: () => void;
 }
 
@@ -79,6 +94,14 @@ interface ProductFormState {
   badge: string;
   best: boolean;
   fresh: boolean;
+  hidden: boolean;
+  wholesaleOnly: boolean;
+  pack50Price: string;
+  pack50Old: string;
+  pack50Label: string;
+  pack100Price: string;
+  pack100Old: string;
+  pack100Label: string;
   gallerySlots: string[]; // at least 3 slots for product images
   specsImg: string; // dedicated 4th slot: specification screen image
 }
@@ -127,6 +150,14 @@ function buildInitialForm(product: Product | null, allProducts: Product[]): Prod
       badge: '',
       best: false,
       fresh: true,
+      hidden: false,
+      wholesaleOnly: false,
+      pack50Price: '',
+      pack50Old: '',
+      pack50Label: 'باقة 50 حبة (كرتون)',
+      pack100Price: '',
+      pack100Old: '',
+      pack100Label: 'باقة 100 حبة (كرتونين)',
       gallerySlots: ['', '', ''],
       specsImg: '',
     };
@@ -139,6 +170,9 @@ function buildInitialForm(product: Product | null, allProducts: Product[]): Prod
     existingImgs.length >= 3
       ? [...existingImgs]
       : [...existingImgs, ...Array(3 - existingImgs.length).fill('')];
+
+  const pack50 = product.packOptions?.find((pk) => pk.qty === 50) || product.packOptions?.[0];
+  const pack100 = product.packOptions?.find((pk) => pk.qty === 100) || product.packOptions?.[1];
 
   return {
     id: product.id,
@@ -158,6 +192,14 @@ function buildInitialForm(product: Product | null, allProducts: Product[]): Prod
     badge: product.badge || '',
     best: Boolean(product.best),
     fresh: Boolean(product.fresh),
+    hidden: Boolean(product.hidden),
+    wholesaleOnly: Boolean(product.wholesaleOnly || product.cat === 'سبوت وإضاءة موجهة'),
+    pack50Price: pack50 ? String(pack50.price) : '',
+    pack50Old: pack50?.oldPrice ? String(pack50.oldPrice) : '',
+    pack50Label: pack50?.labelAr || 'باقة 50 حبة (كرتون)',
+    pack100Price: pack100 ? String(pack100.price) : '',
+    pack100Old: pack100?.oldPrice ? String(pack100.oldPrice) : '',
+    pack100Label: pack100?.labelAr || 'باقة 100 حبة (كرتونين)',
     gallerySlots,
     specsImg: product.specsImg || '',
   };
@@ -180,6 +222,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   hasLocalEdits,
   onUpdateProducts,
   onResetProducts,
+  settings,
+  hasLocalSettingsEdits,
+  onUpdateSettings,
+  onResetSettings,
   onExitAdmin,
 }) => {
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(() => {
@@ -193,9 +239,19 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const [showPassword, setShowPassword] = useState(false);
   const [authError, setAuthError] = useState('');
 
+  // Admin navigation tabs ('products' vs 'settings')
+  const [activeSection, setActiveSection] = useState<'products' | 'settings'>('products');
+
+  // Store Settings draft state
+  const [draftSettings, setDraftSettings] = useState<StoreSettings>(() => settings);
+  const [configExportOpen, setConfigExportOpen] = useState(false);
+  const [copiedConfig, setCopiedConfig] = useState(false);
+  const [resetSettingsConfirmOpen, setResetSettingsConfirmOpen] = useState(false);
+
   // List filters
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
+  const [visibilityFilter, setVisibilityFilter] = useState<'all' | 'visible' | 'hidden'>('all');
 
   // Form / Editor modal state
   const [editorOpen, setEditorOpen] = useState(false);
@@ -236,10 +292,15 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     return Array.from(paths);
   }, [products]);
 
+  const hiddenCount = useMemo(() => products.filter((p) => p.hidden).length, [products]);
+  const visibleCount = products.length - hiddenCount;
+
   const filteredProducts = useMemo(() => {
     const q = searchQuery.toLowerCase().trim();
     return products.filter((p) => {
       if (selectedCategory !== 'all' && p.cat !== selectedCategory) return false;
+      if (visibilityFilter === 'visible' && p.hidden) return false;
+      if (visibilityFilter === 'hidden' && !p.hidden) return false;
       if (!q) return true;
       return (
         p.name.toLowerCase().includes(q) ||
@@ -250,7 +311,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         p.desc.toLowerCase().includes(q)
       );
     });
-  }, [products, searchQuery, selectedCategory]);
+  }, [products, searchQuery, selectedCategory, visibilityFilter]);
 
   const handleLoginSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -304,6 +365,19 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     };
     onUpdateProducts([cloned, ...products]);
     showToast(`تم نسخ المنتج بنجاح بكود ${nextCode}`);
+  };
+
+  const handleToggleProductVisibility = (product: Product) => {
+    const nextHidden = !product.hidden;
+    const updated = products.map((p) =>
+      p.id === product.id ? { ...p, hidden: nextHidden } : p
+    );
+    onUpdateProducts(updated);
+    showToast(
+      nextHidden
+        ? `تم إخفاء "${product.name}" عن واجهة العملاء (لا يزال محفوظاً في لوحة التحكم)`
+        : `تم إظهار "${product.name}" في واجهة المتجر للعملاء`
+    );
   };
 
   const handleConfirmDelete = () => {
@@ -419,6 +493,32 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       ? products.find((p) => p.id === editingProductId)
       : undefined;
 
+    const p50Price = Number(formState.pack50Price);
+    const p100Price = Number(formState.pack100Price);
+    const builtPacks: PackOption[] = [];
+    if (formState.wholesaleOnly) {
+      if (!Number.isNaN(p50Price) && p50Price > 0) {
+        const p50Old = Number(formState.pack50Old);
+        builtPacks.push({
+          qty: 50,
+          price: Number(p50Price.toFixed(2)),
+          oldPrice: !Number.isNaN(p50Old) && p50Old > 0 ? Number(p50Old.toFixed(2)) : undefined,
+          labelAr: formState.pack50Label.trim() || 'باقة 50 حبة (كرتون)',
+          labelEn: '50-Unit Pack (Carton)',
+        });
+      }
+      if (!Number.isNaN(p100Price) && p100Price > 0) {
+        const p100Old = Number(formState.pack100Old);
+        builtPacks.push({
+          qty: 100,
+          price: Number(p100Price.toFixed(2)),
+          oldPrice: !Number.isNaN(p100Old) && p100Old > 0 ? Number(p100Old.toFixed(2)) : undefined,
+          labelAr: formState.pack100Label.trim() || 'باقة 100 حبة (كرتونين)',
+          labelEn: '100-Unit Pack (2 Cartons)',
+        });
+      }
+    }
+
     const newProduct: Product = {
       ...(existing || {}),
       id: formState.id,
@@ -441,6 +541,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       badge: formState.badge.trim() || undefined,
       best: formState.best || undefined,
       fresh: formState.fresh || undefined,
+      hidden: formState.hidden || undefined,
+      wholesaleOnly: formState.wholesaleOnly || undefined,
+      packOptions: builtPacks.length > 0 ? builtPacks : undefined,
     };
 
     const nextProducts = editingProductId
@@ -454,6 +557,28 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         ? `تم حفظ تعديلات "${newProduct.name}" في المعاينة المؤقتة`
         : `تمت إضافة "${newProduct.name}" للمتجر مؤقتاً`
     );
+  };
+
+  const handleImportProductsJson = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const parsed = JSON.parse(String(reader.result || ''));
+        if (!Array.isArray(parsed)) {
+          showToast('الملف غير صالح: يجب أن يحتوي على مصفوفة منتجات بصيغة JSON.');
+          return;
+        }
+        const imported = parsed.map(enrichProduct);
+        onUpdateProducts(imported);
+        showToast(`تم استيراد ${imported.length} منتجاً من ملف JSON وحفظها في المتصفح بنجاح.`);
+      } catch {
+        showToast('تعذر قراءة ملف JSON — يرجى التأكد من صحة تنسيق الملف.');
+      }
+    };
+    reader.readAsText(file);
+    e.target.value = '';
   };
 
   const handleExportProductsFile = () => {
@@ -479,6 +604,45 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     } catch {
       // ignore clipboard errors
     }
+  };
+
+  const handleSaveSettingsDraft = (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
+    onUpdateSettings(draftSettings);
+    showToast('تم حفظ وتطبيق تعديلات النصوص وتفاصيل الشحن على المتجر فوراً!');
+  };
+
+  const handleExportConfigFile = () => {
+    onUpdateSettings(draftSettings);
+    const configCode = serializeConfigForExport(draftSettings);
+    const blob = new Blob([configCode], { type: 'text/typescript;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'config.ts';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    setCopiedConfig(false);
+    setConfigExportOpen(true);
+  };
+
+  const handleCopyConfig = async () => {
+    try {
+      await navigator.clipboard.writeText(serializeConfigForExport(draftSettings));
+      setCopiedConfig(true);
+      setTimeout(() => setCopiedConfig(false), 2500);
+    } catch {
+      // ignore clipboard errors
+    }
+  };
+
+  const handleConfirmResetSettings = () => {
+    onResetSettings();
+    setDraftSettings(STORE_CONFIG);
+    setResetSettingsConfirmOpen(false);
+    showToast('تمت استعادة النصوص وتفاصيل الشحن الافتراضية للمتجر');
   };
 
   // ==================== 1. SECRET LOGIN SCREEN ====================
@@ -596,54 +760,100 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             <div>
               <div className="flex items-center gap-2 flex-wrap">
                 <h1 className="text-lg font-bold font-serif text-white">
-                  لوحة إدارة منتجات {STORE_CONFIG.nameAr}
+                  لوحة إدارة متجر {settings.nameAr}
                 </h1>
                 <span
                   className={`text-[11px] font-medium px-2.5 py-0.5 rounded-full border ${
-                    hasLocalEdits
+                    hasLocalEdits || hasLocalSettingsEdits
                       ? 'bg-amber-500/15 text-amber-300 border-amber-500/30'
                       : 'bg-emerald-500/10 text-emerald-300 border-emerald-500/25'
                   }`}
                 >
-                  {hasLocalEdits
+                  {hasLocalEdits || hasLocalSettingsEdits
                     ? 'تعديلات محفوظة مؤقتاً في المتصفح'
                     : 'متطابق مع الملف الأصلي'}
                 </span>
               </div>
               <p className="text-xs text-white/50">
-                تُحفظ التعديلات في المتصفح للمعاينة الفورية — صدّر ملف المنتجات لرفعه على GitHub
+                عدّل المنتجات، النصوص، وتفاصيل الشحن بحرية مع حفظ فوري — وصدّر الملفات لرفعها على GitHub
               </p>
             </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
-            <button
-              type="button"
-              onClick={openAddForm}
-              className="px-4 py-2.5 bg-[#c9a86a] hover:bg-[#d8b87d] text-black text-xs font-bold rounded-xl transition-all flex items-center gap-1.5 shadow-lg shadow-[#c9a86a]/20"
-            >
-              <Plus className="w-4 h-4" />
-              <span>إضافة منتج جديد</span>
-            </button>
+            {activeSection === 'products' ? (
+              <>
+                <button
+                  type="button"
+                  onClick={openAddForm}
+                  className="px-4 py-2.5 bg-[#c9a86a] hover:bg-[#d8b87d] text-black text-xs font-bold rounded-xl transition-all flex items-center gap-1.5 shadow-lg shadow-[#c9a86a]/20"
+                >
+                  <Plus className="w-4 h-4" />
+                  <span>إضافة منتج جديد</span>
+                </button>
 
-            <button
-              type="button"
-              onClick={handleExportProductsFile}
-              className="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold rounded-xl transition-all flex items-center gap-1.5 shadow-lg shadow-emerald-600/20"
-            >
-              <Download className="w-4 h-4" />
-              <span>تصدير ملف المنتجات المحدّث</span>
-            </button>
+                <label className="px-3.5 py-2.5 bg-white/5 hover:bg-white/10 text-white border border-white/10 text-xs font-medium rounded-xl transition-colors flex items-center gap-1.5 cursor-pointer">
+                  <Upload className="w-3.5 h-3.5 text-[#c9a86a]" />
+                  <span>استيراد JSON</span>
+                  <input
+                    type="file"
+                    accept="application/json,.json"
+                    onChange={handleImportProductsJson}
+                    className="hidden"
+                  />
+                </label>
 
-            {hasLocalEdits && (
-              <button
-                type="button"
-                onClick={() => setResetConfirmOpen(true)}
-                className="px-3 py-2.5 bg-white/5 hover:bg-rose-500/15 text-white/75 hover:text-rose-300 border border-white/10 hover:border-rose-500/30 text-xs font-medium rounded-xl transition-colors flex items-center gap-1.5"
-              >
-                <RotateCcw className="w-3.5 h-3.5" />
-                <span>استعادة الأصلي</span>
-              </button>
+                <button
+                  type="button"
+                  onClick={handleExportProductsFile}
+                  className="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold rounded-xl transition-all flex items-center gap-1.5 shadow-lg shadow-emerald-600/20"
+                >
+                  <Download className="w-4 h-4" />
+                  <span>تصدير products.json</span>
+                </button>
+
+                {hasLocalEdits && (
+                  <button
+                    type="button"
+                    onClick={() => setResetConfirmOpen(true)}
+                    className="px-3 py-2.5 bg-white/5 hover:bg-rose-500/15 text-white/75 hover:text-rose-300 border border-white/10 hover:border-rose-500/30 text-xs font-medium rounded-xl transition-colors flex items-center gap-1.5"
+                  >
+                    <RotateCcw className="w-3.5 h-3.5" />
+                    <span>استعادة المنتجات</span>
+                  </button>
+                )}
+              </>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  onClick={() => handleSaveSettingsDraft()}
+                  className="px-4 py-2.5 bg-[#c9a86a] hover:bg-[#d8b87d] text-black text-xs font-bold rounded-xl transition-all flex items-center gap-1.5 shadow-lg shadow-[#c9a86a]/20"
+                >
+                  <Save className="w-4 h-4" />
+                  <span>حفظ النصوص وتطبيقها فوراً</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleExportConfigFile}
+                  className="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold rounded-xl transition-all flex items-center gap-1.5 shadow-lg shadow-emerald-600/20"
+                >
+                  <Download className="w-4 h-4" />
+                  <span>تصدير ملف الإعدادات config.ts</span>
+                </button>
+
+                {hasLocalSettingsEdits && (
+                  <button
+                    type="button"
+                    onClick={() => setResetSettingsConfirmOpen(true)}
+                    className="px-3 py-2.5 bg-white/5 hover:bg-rose-500/15 text-white/75 hover:text-rose-300 border border-white/10 hover:border-rose-500/30 text-xs font-medium rounded-xl transition-colors flex items-center gap-1.5"
+                  >
+                    <RotateCcw className="w-3.5 h-3.5" />
+                    <span>استعادة النصوص</span>
+                  </button>
+                )}
+              </>
             )}
 
             <button
@@ -666,6 +876,37 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             </button>
           </div>
         </div>
+
+        {/* Admin Section Switcher Tabs */}
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center gap-2 border-t border-white/5 py-2.5 overflow-x-auto">
+          <button
+            type="button"
+            onClick={() => setActiveSection('products')}
+            className={`px-4 py-2 rounded-lg text-xs font-bold flex items-center gap-2 transition-all whitespace-nowrap ${
+              activeSection === 'products'
+                ? 'bg-[#c9a86a] text-black shadow-md shadow-[#c9a86a]/20'
+                : 'bg-white/5 text-white/70 hover:text-white hover:bg-white/10'
+            }`}
+          >
+            <Package className="w-4 h-4" />
+            <span>إدارة المنتجات والباقات ({products.length})</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setDraftSettings(settings);
+              setActiveSection('settings');
+            }}
+            className={`px-4 py-2 rounded-lg text-xs font-bold flex items-center gap-2 transition-all whitespace-nowrap ${
+              activeSection === 'settings'
+                ? 'bg-[#c9a86a] text-black shadow-md shadow-[#c9a86a]/20'
+                : 'bg-white/5 text-white/70 hover:text-white hover:bg-white/10'
+            }`}
+          >
+            <Type className="w-4 h-4" />
+            <span>أدوات تعديل النصوص وتفاصيل الشحن</span>
+          </button>
+        </div>
       </header>
 
       {/* Main Content */}
@@ -678,184 +919,1071 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           </div>
         )}
 
-        {/* Stats Row */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          <div className="bg-[#12151c] border border-white/10 rounded-xl p-4">
-            <span className="text-xs text-white/50 block">إجمالي المنتجات</span>
-            <span className="text-2xl font-bold font-mono text-[#c9a86a] mt-1 block tabular-nums">
-              {products.length}
-            </span>
-          </div>
-          <div className="bg-[#12151c] border border-white/10 rounded-xl p-4">
-            <span className="text-xs text-white/50 block">الأقسام المتاحة</span>
-            <span className="text-2xl font-bold font-mono text-white mt-1 block tabular-nums">
-              {CATEGORIES.length}
-            </span>
-          </div>
-          <div className="bg-[#12151c] border border-white/10 rounded-xl p-4">
-            <span className="text-xs text-white/50 block">نتائج البحث الحالية</span>
-            <span className="text-2xl font-bold font-mono text-white mt-1 block tabular-nums">
-              {filteredProducts.length}
-            </span>
-          </div>
-          <div className="bg-[#12151c] border border-white/10 rounded-xl p-4">
-            <span className="text-xs text-white/50 block">تخزين المعاينة</span>
-            <span className="text-sm font-bold text-emerald-400 mt-2 block">
-              {hasLocalEdits ? 'تعديلات نشطة بالمتصفح' : 'النسخة الافتراضية'}
-            </span>
-          </div>
-        </div>
+        {activeSection === 'products' ? (
+          <>
+            {/* Stats Row */}
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+              <div className="bg-[#12151c] border border-white/10 rounded-xl p-4">
+                <span className="text-xs text-white/50 block">إجمالي المنتجات</span>
+                <span className="text-2xl font-bold font-mono text-[#c9a86a] mt-1 block tabular-nums">
+                  {products.length}
+                </span>
+              </div>
+              <div className="bg-[#12151c] border border-white/10 rounded-xl p-4">
+                <span className="text-xs text-white/50 block">معروض للعملاء</span>
+                <span className="text-2xl font-bold font-mono text-emerald-400 mt-1 block tabular-nums">
+                  {visibleCount}
+                </span>
+              </div>
+              <div className="bg-[#12151c] border border-white/10 rounded-xl p-4">
+                <span className="text-xs text-white/50 block">مخفي (داخل لوحة التحكم)</span>
+                <span className="text-2xl font-bold font-mono text-amber-400 mt-1 block tabular-nums">
+                  {hiddenCount}
+                </span>
+              </div>
+              <div className="bg-[#12151c] border border-white/10 rounded-xl p-4">
+                <span className="text-xs text-white/50 block">نتائج التصفية الحالية</span>
+                <span className="text-2xl font-bold font-mono text-white mt-1 block tabular-nums">
+                  {filteredProducts.length}
+                </span>
+              </div>
+            </div>
 
-        {/* Search & Category Filter Toolbar */}
-        <div className="bg-[#12151c] border border-white/10 rounded-xl p-4 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4">
-          <div className="relative flex-1">
-            <Search className="w-4 h-4 text-white/40 absolute start-3.5 top-1/2 -translate-y-1/2" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="ابحث باسم المنتج، الكود (NS-xxx)، التصنيف، أو اللون..."
-              className="w-full bg-[#0a0b0e] border border-white/10 focus:border-[#c9a86a] rounded-lg ps-10 pe-10 py-2.5 text-sm text-white placeholder-white/40 focus:outline-none"
-            />
-            {searchQuery && (
-              <button
-                type="button"
-                onClick={() => setSearchQuery('')}
-                className="absolute end-3 top-1/2 -translate-y-1/2 text-white/40 hover:text-white p-1"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            )}
-          </div>
+            {/* Search, Visibility & Category Filter Toolbar */}
+            <div className="bg-[#12151c] border border-white/10 rounded-xl p-4 flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-4">
+              <div className="relative flex-1">
+                <Search className="w-4 h-4 text-white/40 absolute start-3.5 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="ابحث باسم المنتج، الكود (NS-xxx)، التصنيف، أو اللون..."
+                  className="w-full bg-[#0a0b0e] border border-white/10 focus:border-[#c9a86a] rounded-lg ps-10 pe-10 py-2.5 text-sm text-white placeholder-white/40 focus:outline-none"
+                />
+                {searchQuery && (
+                  <button
+                    type="button"
+                    onClick={() => setSearchQuery('')}
+                    className="absolute end-3 top-1/2 -translate-y-1/2 text-white/40 hover:text-white p-1"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                )}
+              </div>
 
-          <div className="flex items-center gap-3">
-            <span className="text-xs text-white/50 whitespace-nowrap">تصفية بالتصنيف:</span>
-            <select
-              value={selectedCategory}
-              onChange={(e) => setSelectedCategory(e.target.value)}
-              className="bg-[#0a0b0e] border border-white/10 focus:border-[#c9a86a] rounded-lg px-3 py-2.5 text-xs text-white focus:outline-none min-w-[180px]"
-            >
-              <option value="all">جميع الأقسام ({products.length})</option>
-              {CATEGORIES.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.nameAr} ({products.filter((p) => p.cat === c.id).length})
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
+              <div className="flex flex-wrap items-center gap-3">
+                <div className="flex items-center gap-1.5 bg-[#0a0b0e] border border-white/10 rounded-lg p-1">
+                  <button
+                    type="button"
+                    onClick={() => setVisibilityFilter('all')}
+                    className={`px-2.5 py-1.5 rounded-md text-xs font-bold transition-colors ${
+                      visibilityFilter === 'all'
+                        ? 'bg-[#c9a86a] text-black'
+                        : 'text-white/60 hover:text-white'
+                    }`}
+                  >
+                    الكل ({products.length})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setVisibilityFilter('visible')}
+                    className={`px-2.5 py-1.5 rounded-md text-xs font-bold transition-colors flex items-center gap-1 ${
+                      visibilityFilter === 'visible'
+                        ? 'bg-emerald-500 text-black'
+                        : 'text-white/60 hover:text-white'
+                    }`}
+                  >
+                    <Eye className="w-3.5 h-3.5" />
+                    <span>ظاهر ({visibleCount})</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setVisibilityFilter('hidden')}
+                    className={`px-2.5 py-1.5 rounded-md text-xs font-bold transition-colors flex items-center gap-1 ${
+                      visibilityFilter === 'hidden'
+                        ? 'bg-amber-500 text-black'
+                        : 'text-white/60 hover:text-white'
+                    }`}
+                  >
+                    <EyeOff className="w-3.5 h-3.5" />
+                    <span>مخفي ({hiddenCount})</span>
+                  </button>
+                </div>
 
-        {/* Products List */}
-        {filteredProducts.length === 0 ? (
-          <div className="bg-[#12151c] border border-white/10 rounded-2xl p-12 text-center space-y-3">
-            <Search className="w-8 h-8 text-[#c9a86a] mx-auto opacity-70" />
-            <h3 className="text-base font-bold text-white">لا توجد منتجات مطابقة لبحثك</h3>
-            <p className="text-xs text-white/55">
-              جرّب تغيير كلمة البحث أو اختيار قسم آخر، أو أضف منتجاً جديداً.
-            </p>
-          </div>
-        ) : (
-          <div className="space-y-3">
-            {filteredProducts.map((product) => {
-              const imagesCount = Array.from(
-                new Set([...(product.images || []), product.img].filter(Boolean))
-              ).length;
-              return (
-                <div
-                  key={product.id}
-                  className="bg-[#12151c] border border-white/10 hover:border-[#c9a86a]/40 rounded-xl p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4 transition-colors"
+                <select
+                  value={selectedCategory}
+                  onChange={(e) => setSelectedCategory(e.target.value)}
+                  className="bg-[#0a0b0e] border border-white/10 focus:border-[#c9a86a] rounded-lg px-3 py-2.5 text-xs text-white focus:outline-none min-w-[180px]"
                 >
-                  {/* Right side: Image + Core Details */}
-                  <div className="flex items-start sm:items-center gap-4 min-w-0 flex-1">
-                    <div className="w-20 h-20 rounded-xl overflow-hidden bg-[#0a0b0e] border border-white/10 shrink-0">
-                      <img
-                        src={product.img}
-                        alt={product.name}
-                        referrerPolicy="no-referrer"
-                        className="w-full h-full object-cover"
+                  <option value="all">جميع الأقسام ({products.length})</option>
+                  {CATEGORIES.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.nameAr} ({products.filter((p) => p.cat === c.id).length})
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            {/* Products List */}
+            {filteredProducts.length === 0 ? (
+              <div className="bg-[#12151c] border border-white/10 rounded-2xl p-12 text-center space-y-3">
+                <Search className="w-8 h-8 text-[#c9a86a] mx-auto opacity-70" />
+                <h3 className="text-base font-bold text-white">لا توجد منتجات مطابقة لبحثك</h3>
+                <p className="text-xs text-white/55">
+                  جرّب تغيير كلمة البحث أو اختيار قسم آخر، أو أضف منتجاً جديداً.
+                </p>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {filteredProducts.map((product) => {
+                  const imagesCount = Array.from(
+                    new Set([...(product.images || []), product.img].filter(Boolean))
+                  ).length;
+                  return (
+                    <div
+                      key={product.id}
+                      className={`border rounded-xl p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4 transition-all ${
+                        product.hidden
+                          ? 'bg-[#0e1015] border-white/5 opacity-75 hover:opacity-100 hover:border-amber-500/30'
+                          : 'bg-[#12151c] border-white/10 hover:border-[#c9a86a]/40'
+                      }`}
+                    >
+                      {/* Right side: Image + Core Details */}
+                      <div className="flex items-start sm:items-center gap-4 min-w-0 flex-1">
+                        <div className="w-20 h-20 rounded-xl overflow-hidden bg-[#0a0b0e] border border-white/10 shrink-0 relative">
+                          <img
+                            src={product.img}
+                            alt={product.name}
+                            referrerPolicy="no-referrer"
+                            className={`w-full h-full object-cover ${product.hidden ? 'grayscale opacity-60' : ''}`}
+                          />
+                        </div>
+
+                        <div className="min-w-0 space-y-1.5 flex-1">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="font-mono text-[11px] bg-white/5 border border-white/10 text-[#e9d5ab] px-2 py-0.5 rounded">
+                              {product.code}
+                            </span>
+                            <span className="text-xs text-[#c9a86a] font-medium">
+                              {product.cat} · {product.sub}
+                            </span>
+                            {product.hidden && (
+                              <span className="text-[10px] font-bold bg-rose-500/15 text-rose-300 px-2 py-0.5 rounded border border-rose-500/30 inline-flex items-center gap-1">
+                                <EyeOff className="w-3 h-3" />
+                                <span>مخفي عن العملاء</span>
+                              </span>
+                            )}
+                            {product.badge && (
+                              <span className="text-[10px] font-bold bg-[#c9a86a]/20 text-[#e9d5ab] px-2 py-0.5 rounded">
+                                {product.badge}
+                              </span>
+                            )}
+                            {product.packOptions && product.packOptions.length > 0 && (
+                              <span className="text-[10px] font-bold bg-amber-500/15 text-amber-300 px-2 py-0.5 rounded border border-amber-500/30">
+                                باقات جملة (50 / 100)
+                              </span>
+                            )}
+                          </div>
+
+                          <h3 className="text-sm sm:text-base font-bold text-white truncate">
+                            {product.name}
+                          </h3>
+
+                          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-white/55">
+                            <span>اللون: {product.color}</span>
+                            <span>المقاس: {product.size}</span>
+                            <span>الإضاءة: {product.watt}</span>
+                            <span className="inline-flex items-center gap-1 text-white/70">
+                              <ImageIcon className="w-3.5 h-3.5 text-[#c9a86a]" />
+                              {imagesCount} صور
+                              {product.specsImg ? ' + صورة مواصفات' : ''}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Left side: Price + Actions */}
+                      <div className="flex flex-wrap sm:flex-nowrap items-center justify-between lg:justify-end gap-4 pt-3 lg:pt-0 border-t lg:border-t-0 border-white/10 shrink-0">
+                        <div className="text-start lg:text-end">
+                          <div className="text-base font-bold font-mono text-[#c9a86a] tabular-nums">
+                            {product.packOptions && product.packOptions.length > 0
+                              ? `${product.packOptions[0].price} ر.س (باقة 50)`
+                              : `${product.price} ر.س`}
+                          </div>
+                          {product.old > product.price && (
+                            <div className="text-xs font-mono text-white/40 line-through tabular-nums">
+                              {product.old} ر.س
+                            </div>
+                          )}
+                        </div>
+
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => handleToggleProductVisibility(product)}
+                            className={`px-3 py-2 border text-xs font-bold rounded-lg transition-colors flex items-center gap-1.5 ${
+                              product.hidden
+                                ? 'bg-amber-500/15 hover:bg-emerald-500/20 text-amber-300 hover:text-emerald-300 border-amber-500/30 hover:border-emerald-500/40'
+                                : 'bg-emerald-500/15 hover:bg-amber-500/20 text-emerald-300 hover:text-amber-300 border-emerald-500/30 hover:border-amber-500/40'
+                            }`}
+                            title={
+                              product.hidden
+                                ? 'المنتج مخفي — اضغط لإظهاره للعملاء'
+                                : 'المنتج معروض للعملاء — اضغط لإخفائه'
+                            }
+                            aria-label={product.hidden ? 'إظهار المنتج' : 'إخفاء المنتج'}
+                          >
+                            {product.hidden ? (
+                              <>
+                                <EyeOff className="w-4 h-4" />
+                                <span className="hidden sm:inline">مخفي</span>
+                              </>
+                            ) : (
+                              <>
+                                <Eye className="w-4 h-4" />
+                                <span className="hidden sm:inline">معروض</span>
+                              </>
+                            )}
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => openEditForm(product)}
+                            className="px-3.5 py-2 bg-white/5 hover:bg-[#c9a86a] text-white hover:text-black border border-white/10 text-xs font-bold rounded-lg transition-colors flex items-center gap-1.5"
+                          >
+                            <Edit3 className="w-3.5 h-3.5" />
+                            <span>تعديل</span>
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => handleDuplicateProduct(product)}
+                            className="p-2 bg-white/5 hover:bg-white/10 text-white/70 hover:text-white border border-white/10 rounded-lg transition-colors"
+                            title="نسخ المنتج"
+                            aria-label="نسخ المنتج"
+                          >
+                            <Copy className="w-4 h-4" />
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => setDeleteTarget(product)}
+                            className="p-2 bg-rose-500/10 hover:bg-rose-500 text-rose-400 hover:text-white border border-rose-500/20 rounded-lg transition-colors"
+                            title="حذف المنتج"
+                            aria-label="حذف المنتج"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </>
+        ) : (
+          /* ==================== STORE COPY & SHIPPING SETTINGS EDITOR ==================== */
+          <form onSubmit={handleSaveSettingsDraft} className="space-y-6">
+            {/* Helper notice */}
+            <div className="bg-[#161922] border border-[#c9a86a]/30 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="space-y-1 text-xs">
+                <p className="font-bold text-[#e9d5ab]">
+                  أداة التحكم الذاتي في نصوص المتجر وتفاصيل الشحن والسياسات
+                </p>
+                <p className="text-white/60">
+                  يمكنك تعديل أي جملة أو رقم، أو إضافة عبارات جديدة وحذف عبارات قائمة دون الرجوع للكود — اضغط "حفظ النصوص" للمعاينة الفورية، ثم "تصدير config.ts" لتثبيتها على GitHub.
+                </p>
+              </div>
+              <button
+                type="submit"
+                className="px-4 py-2 bg-[#c9a86a] hover:bg-[#d8b87d] text-black text-xs font-bold rounded-lg shrink-0 flex items-center gap-1.5"
+              >
+                <Save className="w-3.5 h-3.5" />
+                <span>حفظ وتطبيق الآن</span>
+              </button>
+            </div>
+
+            {/* Card 1: Shipping Details, Promo Bar & Custom Banner */}
+            <div className="bg-[#12151c] border border-white/10 rounded-2xl p-6 space-y-5">
+              <div className="flex items-center gap-2 text-sm font-bold text-[#c9a86a] border-b border-white/10 pb-3">
+                <Truck className="w-4 h-4" />
+                <span>1. تفاصيل الشحن، الشريط العلوي، وعبارات صفحة المنتج</span>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                <div className="space-y-1.5">
+                  <label className="text-xs font-medium text-white/80 block">
+                    الحد الأدنى للشحن المجاني (ر.س) — ضع 0 للشحن المجاني للجميع
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    dir="ltr"
+                    value={draftSettings.freeShippingThreshold}
+                    onChange={(e) =>
+                      setDraftSettings((s) => ({
+                        ...s,
+                        freeShippingThreshold: Number(e.target.value) || 0,
+                      }))
+                    }
+                    className="w-full bg-[#0a0b0e] border border-white/15 focus:border-[#c9a86a] rounded-lg px-3.5 py-2.5 text-sm text-white font-mono focus:outline-none"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="text-xs font-medium text-white/80 block">
+                    رسوم الشحن الثابتة (ر.س)
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    dir="ltr"
+                    value={draftSettings.shippingFee}
+                    onChange={(e) =>
+                      setDraftSettings((s) => ({
+                        ...s,
+                        shippingFee: Number(e.target.value) || 0,
+                      }))
+                    }
+                    className="w-full bg-[#0a0b0e] border border-white/15 focus:border-[#c9a86a] rounded-lg px-3.5 py-2.5 text-sm text-white font-mono focus:outline-none"
+                  />
+                </div>
+
+                <div className="flex items-end pb-2">
+                  <label className="inline-flex items-center gap-2.5 text-xs text-white/85 cursor-pointer bg-[#0a0b0e] border border-white/10 px-4 py-2.5 rounded-lg w-full">
+                    <input
+                      type="checkbox"
+                      checked={draftSettings.showPromoBar}
+                      onChange={(e) =>
+                        setDraftSettings((s) => ({ ...s, showPromoBar: e.target.checked }))
+                      }
+                      className="accent-[#c9a86a] w-4 h-4 rounded"
+                    />
+                    <span>إظهار الشريط الإعلاني العلوي (الشحن والضمان)</span>
+                  </label>
+                </div>
+
+                <div className="md:col-span-2 lg:col-span-3 space-y-1.5">
+                  <label className="text-xs font-medium text-white/80 block">
+                    نص الشريط الإعلاني العلوي (عربي)
+                  </label>
+                  <input
+                    type="text"
+                    value={draftSettings.promoTextAr}
+                    onChange={(e) =>
+                      setDraftSettings((s) => ({ ...s, promoTextAr: e.target.value }))
+                    }
+                    className="w-full bg-[#0a0b0e] border border-white/15 focus:border-[#c9a86a] rounded-lg px-3.5 py-2.5 text-sm text-white focus:outline-none"
+                  />
+                </div>
+
+                <div className="md:col-span-2 lg:col-span-3 space-y-1.5">
+                  <label className="text-xs font-medium text-white/80 block">
+                    نص الشريط الإعلاني العلوي (إنجليزي — اختياري)
+                  </label>
+                  <input
+                    type="text"
+                    dir="ltr"
+                    value={draftSettings.promoTextEn}
+                    onChange={(e) =>
+                      setDraftSettings((s) => ({ ...s, promoTextEn: e.target.value }))
+                    }
+                    className="w-full bg-[#0a0b0e] border border-white/15 focus:border-[#c9a86a] rounded-lg px-3.5 py-2.5 text-sm text-white focus:outline-none"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="text-xs font-medium text-white/80 block">
+                    عبارة الشحن في بطاقة المنتج
+                  </label>
+                  <input
+                    type="text"
+                    value={draftSettings.freeShippingProductNoteAr}
+                    onChange={(e) =>
+                      setDraftSettings((s) => ({ ...s, freeShippingProductNoteAr: e.target.value }))
+                    }
+                    className="w-full bg-[#0a0b0e] border border-white/15 focus:border-[#c9a86a] rounded-lg px-3.5 py-2.5 text-xs text-white focus:outline-none"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="text-xs font-medium text-white/80 block">
+                    عبارة تهنئة الشحن المجاني في السلة
+                  </label>
+                  <input
+                    type="text"
+                    value={draftSettings.freeShippingUnlockedAr}
+                    onChange={(e) =>
+                      setDraftSettings((s) => ({ ...s, freeShippingUnlockedAr: e.target.value }))
+                    }
+                    className="w-full bg-[#0a0b0e] border border-white/15 focus:border-[#c9a86a] rounded-lg px-3.5 py-2.5 text-xs text-white focus:outline-none"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="text-xs font-medium text-white/80 block">
+                    عبارة التوفر بالمستودع
+                  </label>
+                  <input
+                    type="text"
+                    value={draftSettings.productStockTextAr}
+                    onChange={(e) =>
+                      setDraftSettings((s) => ({ ...s, productStockTextAr: e.target.value }))
+                    }
+                    className="w-full bg-[#0a0b0e] border border-white/15 focus:border-[#c9a86a] rounded-lg px-3.5 py-2.5 text-xs text-white focus:outline-none"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="text-xs font-medium text-white/80 block">
+                    عبارة الضمان الافتراضية
+                  </label>
+                  <input
+                    type="text"
+                    value={draftSettings.defaultWarrantyAr}
+                    onChange={(e) =>
+                      setDraftSettings((s) => ({ ...s, defaultWarrantyAr: e.target.value }))
+                    }
+                    className="w-full bg-[#0a0b0e] border border-white/15 focus:border-[#c9a86a] rounded-lg px-3.5 py-2.5 text-xs text-white focus:outline-none"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="text-xs font-medium text-white/80 block">
+                    عبارة جودة الخامة في صفحة المنتج
+                  </label>
+                  <input
+                    type="text"
+                    value={draftSettings.productAlloyNoteAr}
+                    onChange={(e) =>
+                      setDraftSettings((s) => ({ ...s, productAlloyNoteAr: e.target.value }))
+                    }
+                    className="w-full bg-[#0a0b0e] border border-white/15 focus:border-[#c9a86a] rounded-lg px-3.5 py-2.5 text-xs text-white focus:outline-none"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="text-xs font-medium text-white/80 block">
+                    عبارة الضريبة تحت السعر
+                  </label>
+                  <input
+                    type="text"
+                    value={draftSettings.vatLabelAr}
+                    onChange={(e) =>
+                      setDraftSettings((s) => ({ ...s, vatLabelAr: e.target.value }))
+                    }
+                    className="w-full bg-[#0a0b0e] border border-white/15 focus:border-[#c9a86a] rounded-lg px-3.5 py-2.5 text-xs text-white focus:outline-none"
+                  />
+                </div>
+
+                <div className="md:col-span-2 lg:col-span-3 space-y-1.5">
+                  <label className="text-xs font-medium text-[#e9d5ab] flex items-center gap-1.5">
+                    <Megaphone className="w-3.5 h-3.5 text-[#c9a86a]" />
+                    <span>إضافة تنبيه أو عرض خاص في أعلى الصفحة الرئيسية (اتركه فارغاً لإخفائه)</span>
+                  </label>
+                  <input
+                    type="text"
+                    value={draftSettings.customNoticeAr}
+                    onChange={(e) =>
+                      setDraftSettings((s) => ({ ...s, customNoticeAr: e.target.value }))
+                    }
+                    placeholder="مثال: خصم إضافي 10% لطلبات المشاريع والفلل عند التواصل عبر الواتساب..."
+                    className="w-full bg-[#0a0b0e] border border-[#c9a86a]/30 focus:border-[#c9a86a] rounded-lg px-3.5 py-2.5 text-sm text-white placeholder-white/30 focus:outline-none"
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* Card 2: Hero Headline, Stats & Trust Strip (Add/Edit/Delete) */}
+            <div className="bg-[#12151c] border border-white/10 rounded-2xl p-6 space-y-5">
+              <div className="flex items-center gap-2 text-sm font-bold text-[#c9a86a] border-b border-white/10 pb-3">
+                <Sparkles className="w-4 h-4" />
+                <span>2. نصوص الواجهة الرئيسية (الهيرو)، الإحصائيات، وشريط الثقة</span>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div className="space-y-1.5">
+                  <label className="text-xs text-white/75 block">النص التعريفي الصغير (فوق العنوان)</label>
+                  <input
+                    type="text"
+                    value={draftSettings.heroKickerAr}
+                    onChange={(e) =>
+                      setDraftSettings((s) => ({ ...s, heroKickerAr: e.target.value }))
+                    }
+                    className="w-full bg-[#0a0b0e] border border-white/15 focus:border-[#c9a86a] rounded-lg px-3 py-2 text-xs text-white focus:outline-none"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <label className="text-xs text-white/75 block">بداية العنوان الرئيسي</label>
+                  <input
+                    type="text"
+                    value={draftSettings.heroTitlePrefixAr}
+                    onChange={(e) =>
+                      setDraftSettings((s) => ({ ...s, heroTitlePrefixAr: e.target.value }))
+                    }
+                    className="w-full bg-[#0a0b0e] border border-white/15 focus:border-[#c9a86a] rounded-lg px-3 py-2 text-xs text-white focus:outline-none"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <label className="text-xs text-white/75 block">الكلمات الذهبية المميزة</label>
+                  <input
+                    type="text"
+                    value={draftSettings.heroTitleHighlightAr}
+                    onChange={(e) =>
+                      setDraftSettings((s) => ({ ...s, heroTitleHighlightAr: e.target.value }))
+                    }
+                    className="w-full bg-[#0a0b0e] border border-white/15 focus:border-[#c9a86a] rounded-lg px-3 py-2 text-xs text-[#e9d5ab] focus:outline-none"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <label className="text-xs text-white/75 block">نهاية العنوان الرئيسي</label>
+                  <input
+                    type="text"
+                    value={draftSettings.heroTitleSuffixAr}
+                    onChange={(e) =>
+                      setDraftSettings((s) => ({ ...s, heroTitleSuffixAr: e.target.value }))
+                    }
+                    className="w-full bg-[#0a0b0e] border border-white/15 focus:border-[#c9a86a] rounded-lg px-3 py-2 text-xs text-white focus:outline-none"
+                  />
+                </div>
+                <div className="md:col-span-2 lg:col-span-4 space-y-1.5">
+                  <label className="text-xs text-white/75 block">الفقرة الوصفية تحت العنوان</label>
+                  <textarea
+                    rows={2}
+                    value={draftSettings.heroSubtitleAr}
+                    onChange={(e) =>
+                      setDraftSettings((s) => ({ ...s, heroSubtitleAr: e.target.value }))
+                    }
+                    className="w-full bg-[#0a0b0e] border border-white/15 focus:border-[#c9a86a] rounded-lg px-3.5 py-2.5 text-sm text-white focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              {/* Dynamic Hero Stats (Add/Edit/Delete) */}
+              <div className="pt-3 border-t border-white/10 space-y-3">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-bold text-white">أرقام وإحصائيات الواجهة (إضافة / تعديل / مسح):</span>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setDraftSettings((s) => ({
+                        ...s,
+                        heroStats: [
+                          ...s.heroStats,
+                          { value: 'جديد', labelAr: 'ميزة جديدة', labelEn: 'New Feature' },
+                        ],
+                      }))
+                    }
+                    className="px-3 py-1.5 bg-white/5 hover:bg-[#c9a86a] hover:text-black text-white text-xs font-bold rounded-lg border border-white/10 flex items-center gap-1 transition-colors"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>إضافة رقم إحصائي</span>
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                  {draftSettings.heroStats.map((stat, idx) => (
+                    <div
+                      key={idx}
+                      className="bg-[#0a0b0e] border border-white/10 rounded-xl p-3 space-y-2 relative"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[11px] font-bold text-[#c9a86a]">عنصر {idx + 1}</span>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setDraftSettings((s) => ({
+                              ...s,
+                              heroStats: s.heroStats.filter((_, i) => i !== idx),
+                            }))
+                          }
+                          className="p-1 rounded bg-rose-500/10 hover:bg-rose-500 text-rose-400 hover:text-white transition-colors"
+                          title="مسح هذا العنصر"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                      <input
+                        type="text"
+                        value={stat.value}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          setDraftSettings((s) => ({
+                            ...s,
+                            heroStats: s.heroStats.map((it, i) =>
+                              i === idx ? { ...it, value: val } : it
+                            ),
+                          }));
+                        }}
+                        placeholder="القيمة (مثال: +15,000)"
+                        className="w-full bg-[#141720] border border-white/10 rounded-lg px-2.5 py-1.5 text-xs text-white font-mono focus:outline-none focus:border-[#c9a86a]"
+                      />
+                      <input
+                        type="text"
+                        value={stat.labelAr}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          setDraftSettings((s) => ({
+                            ...s,
+                            heroStats: s.heroStats.map((it, i) =>
+                              i === idx ? { ...it, labelAr: val } : it
+                            ),
+                          }));
+                        }}
+                        placeholder="العنوان بالعربي"
+                        className="w-full bg-[#141720] border border-white/10 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-[#c9a86a]"
                       />
                     </div>
+                  ))}
+                </div>
+              </div>
 
-                    <div className="min-w-0 space-y-1.5 flex-1">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-mono text-[11px] bg-white/5 border border-white/10 text-[#e9d5ab] px-2 py-0.5 rounded">
-                          {product.code}
-                        </span>
-                        <span className="text-xs text-[#c9a86a] font-medium">
-                          {product.cat} · {product.sub}
-                        </span>
-                        {product.badge && (
-                          <span className="text-[10px] font-bold bg-[#c9a86a]/20 text-[#e9d5ab] px-2 py-0.5 rounded">
-                            {product.badge}
-                          </span>
-                        )}
+              {/* Dynamic Trust Strip Items (Add/Edit/Delete) */}
+              <div className="pt-3 border-t border-white/10 space-y-3">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-bold text-white">بطاقات المزايا والثقة أسفل البانر (إضافة / تعديل / مسح):</span>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setDraftSettings((s) => ({
+                        ...s,
+                        trustStripItems: [
+                          ...s.trustStripItems,
+                          { titleAr: 'ميزة جديدة', descAr: 'وصف الميزة المختصر' },
+                        ],
+                      }))
+                    }
+                    className="px-3 py-1.5 bg-white/5 hover:bg-[#c9a86a] hover:text-black text-white text-xs font-bold rounded-lg border border-white/10 flex items-center gap-1 transition-colors"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>إضافة بطاقة ثقة</span>
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  {draftSettings.trustStripItems.map((item, idx) => (
+                    <div
+                      key={idx}
+                      className="bg-[#0a0b0e] border border-white/10 rounded-xl p-3 space-y-2"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[11px] font-bold text-[#c9a86a]">بطاقة {idx + 1}</span>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setDraftSettings((s) => ({
+                              ...s,
+                              trustStripItems: s.trustStripItems.filter((_, i) => i !== idx),
+                            }))
+                          }
+                          className="p-1 rounded bg-rose-500/10 hover:bg-rose-500 text-rose-400 hover:text-white transition-colors"
+                          title="مسح البطاقة"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
                       </div>
-
-                      <h3 className="text-sm sm:text-base font-bold text-white truncate">
-                        {product.name}
-                      </h3>
-
-                      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-white/55">
-                        <span>اللون: {product.color}</span>
-                        <span>المقاس: {product.size}</span>
-                        <span>الإضاءة: {product.watt}</span>
-                        <span className="inline-flex items-center gap-1 text-white/70">
-                          <ImageIcon className="w-3.5 h-3.5 text-[#c9a86a]" />
-                          {imagesCount} صور
-                          {product.specsImg ? ' + صورة مواصفات' : ''}
-                        </span>
-                      </div>
+                      <input
+                        type="text"
+                        value={item.titleAr}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          setDraftSettings((s) => ({
+                            ...s,
+                            trustStripItems: s.trustStripItems.map((it, i) =>
+                              i === idx ? { ...it, titleAr: val } : it
+                            ),
+                          }));
+                        }}
+                        placeholder="عنوان البطاقة"
+                        className="w-full bg-[#141720] border border-white/10 rounded-lg px-2.5 py-1.5 text-xs text-white font-bold focus:outline-none focus:border-[#c9a86a]"
+                      />
+                      <input
+                        type="text"
+                        value={item.descAr}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          setDraftSettings((s) => ({
+                            ...s,
+                            trustStripItems: s.trustStripItems.map((it, i) =>
+                              i === idx ? { ...it, descAr: val } : it
+                            ),
+                          }));
+                        }}
+                        placeholder="الوصف المختصر"
+                        className="w-full bg-[#141720] border border-white/10 rounded-lg px-2.5 py-1.5 text-xs text-white/85 focus:outline-none focus:border-[#c9a86a]"
+                      />
                     </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            {/* Card 3: About Section & Warranty Clauses */}
+            <div className="bg-[#12151c] border border-white/10 rounded-2xl p-6 space-y-5">
+              <div className="flex items-center gap-2 text-sm font-bold text-[#c9a86a] border-b border-white/10 pb-3">
+                <ShieldCheck className="w-4 h-4" />
+                <span>3. نصوص "عن نور سكون" وبنود الضمان والاسترجاع</span>
+              </div>
+
+              <div className="space-y-4">
+                <div className="space-y-1.5">
+                  <label className="text-xs text-white/75 block">عنوان قسم فلسفة المتجر</label>
+                  <input
+                    type="text"
+                    value={draftSettings.aboutTitleAr}
+                    onChange={(e) =>
+                      setDraftSettings((s) => ({ ...s, aboutTitleAr: e.target.value }))
+                    }
+                    className="w-full bg-[#0a0b0e] border border-white/15 focus:border-[#c9a86a] rounded-lg px-3.5 py-2.5 text-sm text-white focus:outline-none"
+                  />
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="space-y-1.5">
+                    <label className="text-xs text-white/75 block">الفقرة التعريفية الأولى</label>
+                    <textarea
+                      rows={3}
+                      value={draftSettings.aboutParagraph1Ar}
+                      onChange={(e) =>
+                        setDraftSettings((s) => ({ ...s, aboutParagraph1Ar: e.target.value }))
+                      }
+                      className="w-full bg-[#0a0b0e] border border-white/15 focus:border-[#c9a86a] rounded-lg px-3.5 py-2.5 text-xs text-white focus:outline-none"
+                    />
                   </div>
-
-                  {/* Left side: Price + Actions */}
-                  <div className="flex flex-wrap sm:flex-nowrap items-center justify-between lg:justify-end gap-4 pt-3 lg:pt-0 border-t lg:border-t-0 border-white/10 shrink-0">
-                    <div className="text-start lg:text-end">
-                      <div className="text-base font-bold font-mono text-[#c9a86a] tabular-nums">
-                        {product.price} ر.س
-                      </div>
-                      {product.old > product.price && (
-                        <div className="text-xs font-mono text-white/40 line-through tabular-nums">
-                          {product.old} ر.س
-                        </div>
-                      )}
-                    </div>
-
-                    <div className="flex items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() => openEditForm(product)}
-                        className="px-3.5 py-2 bg-white/5 hover:bg-[#c9a86a] text-white hover:text-black border border-white/10 text-xs font-bold rounded-lg transition-colors flex items-center gap-1.5"
-                      >
-                        <Edit3 className="w-3.5 h-3.5" />
-                        <span>تعديل</span>
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => handleDuplicateProduct(product)}
-                        className="p-2 bg-white/5 hover:bg-white/10 text-white/70 hover:text-white border border-white/10 rounded-lg transition-colors"
-                        title="نسخ المنتج"
-                        aria-label="نسخ المنتج"
-                      >
-                        <Copy className="w-4 h-4" />
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => setDeleteTarget(product)}
-                        className="p-2 bg-rose-500/10 hover:bg-rose-500 text-rose-400 hover:text-white border border-rose-500/20 rounded-lg transition-colors"
-                        title="حذف المنتج"
-                        aria-label="حذف المنتج"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
-                    </div>
+                  <div className="space-y-1.5">
+                    <label className="text-xs text-white/75 block">الفقرة التعريفية الثانية</label>
+                    <textarea
+                      rows={3}
+                      value={draftSettings.aboutParagraph2Ar}
+                      onChange={(e) =>
+                        setDraftSettings((s) => ({ ...s, aboutParagraph2Ar: e.target.value }))
+                      }
+                      className="w-full bg-[#0a0b0e] border border-white/15 focus:border-[#c9a86a] rounded-lg px-3.5 py-2.5 text-xs text-white focus:outline-none"
+                    />
                   </div>
                 </div>
-              );
-            })}
-          </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="space-y-1.5">
+                    <label className="text-xs text-white/75 block">عنوان وثيقة الضمان</label>
+                    <input
+                      type="text"
+                      value={draftSettings.warrantyTitleAr}
+                      onChange={(e) =>
+                        setDraftSettings((s) => ({ ...s, warrantyTitleAr: e.target.value }))
+                      }
+                      className="w-full bg-[#0a0b0e] border border-white/15 focus:border-[#c9a86a] rounded-lg px-3.5 py-2.5 text-xs text-white focus:outline-none"
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <label className="text-xs text-white/75 block">الوصف الفرعي لوثيقة الضمان</label>
+                    <input
+                      type="text"
+                      value={draftSettings.warrantySubtitleAr}
+                      onChange={(e) =>
+                        setDraftSettings((s) => ({ ...s, warrantySubtitleAr: e.target.value }))
+                      }
+                      className="w-full bg-[#0a0b0e] border border-white/15 focus:border-[#c9a86a] rounded-lg px-3.5 py-2.5 text-xs text-white focus:outline-none"
+                    />
+                  </div>
+                </div>
+
+                {/* Warranty Policies list (Add / Edit / Delete) */}
+                <div className="pt-3 border-t border-white/10 space-y-3">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-bold text-white">بنود الضمان والاسترجاع (إضافة / تعديل / مسح):</span>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setDraftSettings((s) => ({
+                          ...s,
+                          warrantyPolicies: [
+                            ...s.warrantyPolicies,
+                            { titleAr: 'بند جديد', descAr: 'تفاصيل البند الجديد...' },
+                          ],
+                        }))
+                      }
+                      className="px-3 py-1.5 bg-white/5 hover:bg-[#c9a86a] hover:text-black text-white text-xs font-bold rounded-lg border border-white/10 flex items-center gap-1 transition-colors"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                      <span>إضافة بند ضمان</span>
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                    {draftSettings.warrantyPolicies.map((pol, idx) => (
+                      <div
+                        key={idx}
+                        className="bg-[#0a0b0e] border border-white/10 rounded-xl p-3 space-y-2"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-[11px] font-bold text-[#c9a86a]">بند {idx + 1}</span>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setDraftSettings((s) => ({
+                                ...s,
+                                warrantyPolicies: s.warrantyPolicies.filter((_, i) => i !== idx),
+                              }))
+                            }
+                            className="p-1 rounded bg-rose-500/10 hover:bg-rose-500 text-rose-400 hover:text-white transition-colors"
+                            title="مسح البند"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                        <input
+                          type="text"
+                          value={pol.titleAr}
+                          onChange={(e) => {
+                            const val = e.target.value;
+                            setDraftSettings((s) => ({
+                              ...s,
+                              warrantyPolicies: s.warrantyPolicies.map((it, i) =>
+                                i === idx ? { ...it, titleAr: val } : it
+                              ),
+                            }));
+                          }}
+                          placeholder="عنوان البند"
+                          className="w-full bg-[#141720] border border-white/10 rounded-lg px-2.5 py-1.5 text-xs text-white font-bold focus:outline-none focus:border-[#c9a86a]"
+                        />
+                        <textarea
+                          rows={3}
+                          value={pol.descAr}
+                          onChange={(e) => {
+                            const val = e.target.value;
+                            setDraftSettings((s) => ({
+                              ...s,
+                              warrantyPolicies: s.warrantyPolicies.map((it, i) =>
+                                i === idx ? { ...it, descAr: val } : it
+                              ),
+                            }));
+                          }}
+                          placeholder="تفاصيل البند"
+                          className="w-full bg-[#141720] border border-white/10 rounded-lg px-2.5 py-1.5 text-xs text-white/85 focus:outline-none focus:border-[#c9a86a]"
+                        />
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Card 4: Contact Info, Footer Bio, Guarantees List & CR/VAT */}
+            <div className="bg-[#12151c] border border-white/10 rounded-2xl p-6 space-y-5">
+              <div className="flex items-center gap-2 text-sm font-bold text-[#c9a86a] border-b border-white/10 pb-3">
+                <Store className="w-4 h-4" />
+                <span>4. بيانات التواصل، الهوية، وعبارات أسفل الصفحة (الفوتر)</span>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                <div className="space-y-1.5">
+                  <label className="text-xs text-white/75 block">اسم المتجر (عربي)</label>
+                  <input
+                    type="text"
+                    value={draftSettings.nameAr}
+                    onChange={(e) =>
+                      setDraftSettings((s) => ({ ...s, nameAr: e.target.value }))
+                    }
+                    className="w-full bg-[#0a0b0e] border border-white/15 focus:border-[#c9a86a] rounded-lg px-3 py-2 text-xs text-white focus:outline-none"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <label className="text-xs text-white/75 block">الوصف تحت الشعار</label>
+                  <input
+                    type="text"
+                    value={draftSettings.taglineAr}
+                    onChange={(e) =>
+                      setDraftSettings((s) => ({ ...s, taglineAr: e.target.value }))
+                    }
+                    className="w-full bg-[#0a0b0e] border border-white/15 focus:border-[#c9a86a] rounded-lg px-3 py-2 text-xs text-white focus:outline-none"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <label className="text-xs text-white/75 block">رقم الواتساب (دولي بدون +)</label>
+                  <input
+                    type="text"
+                    dir="ltr"
+                    value={draftSettings.whatsappRaw}
+                    onChange={(e) =>
+                      setDraftSettings((s) => ({
+                        ...s,
+                        whatsappRaw: e.target.value,
+                        whatsappDisplay: e.target.value,
+                      }))
+                    }
+                    className="w-full bg-[#0a0b0e] border border-white/15 focus:border-[#c9a86a] rounded-lg px-3 py-2 text-xs text-white font-mono focus:outline-none"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <label className="text-xs text-white/75 block">البريد الإلكتروني الأساسي</label>
+                  <input
+                    type="email"
+                    dir="ltr"
+                    value={draftSettings.email}
+                    onChange={(e) =>
+                      setDraftSettings((s) => ({ ...s, email: e.target.value }))
+                    }
+                    className="w-full bg-[#0a0b0e] border border-white/15 focus:border-[#c9a86a] rounded-lg px-3 py-2 text-xs text-white font-mono focus:outline-none"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <label className="text-xs text-white/75 block">البريد الإضافي (اختياري)</label>
+                  <input
+                    type="email"
+                    dir="ltr"
+                    value={draftSettings.secondaryEmail}
+                    onChange={(e) =>
+                      setDraftSettings((s) => ({ ...s, secondaryEmail: e.target.value }))
+                    }
+                    className="w-full bg-[#0a0b0e] border border-white/15 focus:border-[#c9a86a] rounded-lg px-3 py-2 text-xs text-white font-mono focus:outline-none"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <label className="text-xs text-white/75 block">الموقع / الدولة</label>
+                  <input
+                    type="text"
+                    value={draftSettings.locationAr}
+                    onChange={(e) =>
+                      setDraftSettings((s) => ({ ...s, locationAr: e.target.value }))
+                    }
+                    className="w-full bg-[#0a0b0e] border border-white/15 focus:border-[#c9a86a] rounded-lg px-3 py-2 text-xs text-white focus:outline-none"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <label className="text-xs text-white/75 block">السجل التجاري</label>
+                  <input
+                    type="text"
+                    dir="ltr"
+                    value={draftSettings.cr}
+                    onChange={(e) =>
+                      setDraftSettings((s) => ({ ...s, cr: e.target.value }))
+                    }
+                    className="w-full bg-[#0a0b0e] border border-white/15 focus:border-[#c9a86a] rounded-lg px-3 py-2 text-xs text-white font-mono focus:outline-none"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <label className="text-xs text-white/75 block">الرقم الضريبي (VAT)</label>
+                  <input
+                    type="text"
+                    dir="ltr"
+                    value={draftSettings.vat}
+                    onChange={(e) =>
+                      setDraftSettings((s) => ({ ...s, vat: e.target.value }))
+                    }
+                    className="w-full bg-[#0a0b0e] border border-white/15 focus:border-[#c9a86a] rounded-lg px-3 py-2 text-xs text-white font-mono focus:outline-none"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <label className="text-xs text-white/75 block">عبارة التوثيق (اتركها فارغة لإخفائها)</label>
+                  <input
+                    type="text"
+                    value={draftSettings.footerVerifiedTextAr}
+                    onChange={(e) =>
+                      setDraftSettings((s) => ({ ...s, footerVerifiedTextAr: e.target.value }))
+                    }
+                    className="w-full bg-[#0a0b0e] border border-white/15 focus:border-[#c9a86a] rounded-lg px-3 py-2 text-xs text-white focus:outline-none"
+                  />
+                </div>
+                <div className="md:col-span-2 lg:col-span-3 space-y-1.5">
+                  <label className="text-xs text-white/75 block">نبذة المتجر في التذييل</label>
+                  <textarea
+                    rows={2}
+                    value={draftSettings.footerBioAr}
+                    onChange={(e) =>
+                      setDraftSettings((s) => ({ ...s, footerBioAr: e.target.value }))
+                    }
+                    className="w-full bg-[#0a0b0e] border border-white/15 focus:border-[#c9a86a] rounded-lg px-3 py-2 text-xs text-white focus:outline-none"
+                  />
+                </div>
+                <div className="md:col-span-2 lg:col-span-3 space-y-1.5">
+                  <label className="text-xs text-white/75 block">نص حقوق النشر أسفل الصفحة</label>
+                  <input
+                    type="text"
+                    value={draftSettings.footerCopyrightAr}
+                    onChange={(e) =>
+                      setDraftSettings((s) => ({ ...s, footerCopyrightAr: e.target.value }))
+                    }
+                    className="w-full bg-[#0a0b0e] border border-white/15 focus:border-[#c9a86a] rounded-lg px-3 py-2 text-xs text-white focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              {/* Footer Guarantees list (Add/Edit/Delete) */}
+              <div className="pt-3 border-t border-white/10 space-y-3">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-bold text-white">عبارات الضمان والخدمات في التذييل (إضافة / تعديل / مسح):</span>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setDraftSettings((s) => ({
+                        ...s,
+                        footerGuarantees: [...s.footerGuarantees, 'عبارة ضمان أو شحن جديدة'],
+                      }))
+                    }
+                    className="px-3 py-1.5 bg-white/5 hover:bg-[#c9a86a] hover:text-black text-white text-xs font-bold rounded-lg border border-white/10 flex items-center gap-1 transition-colors"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>إضافة عبارة</span>
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  {draftSettings.footerGuarantees.map((line, idx) => (
+                    <div key={idx} className="flex items-center gap-2">
+                      <input
+                        type="text"
+                        value={line}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          setDraftSettings((s) => ({
+                            ...s,
+                            footerGuarantees: s.footerGuarantees.map((it, i) =>
+                              i === idx ? val : it
+                            ),
+                          }));
+                        }}
+                        className="flex-1 bg-[#0a0b0e] border border-white/15 focus:border-[#c9a86a] rounded-lg px-3 py-2 text-xs text-white focus:outline-none"
+                      />
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setDraftSettings((s) => ({
+                            ...s,
+                            footerGuarantees: s.footerGuarantees.filter((_, i) => i !== idx),
+                          }))
+                        }
+                        className="p-2 rounded-lg bg-rose-500/10 hover:bg-rose-500 text-rose-400 hover:text-white transition-colors shrink-0"
+                        title="مسح العبارة"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            {/* Bottom Submit Row */}
+            <div className="flex flex-wrap items-center justify-end gap-3 pt-2">
+              <button
+                type="submit"
+                className="px-6 py-3 bg-[#c9a86a] hover:bg-[#d8b87d] text-black text-xs font-bold rounded-xl shadow-lg shadow-[#c9a86a]/20 flex items-center gap-2"
+              >
+                <Save className="w-4 h-4" />
+                <span>حفظ وتطبيق النصوص على المتجر</span>
+              </button>
+              <button
+                type="button"
+                onClick={handleExportConfigFile}
+                className="px-6 py-3 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold rounded-xl shadow-lg shadow-emerald-600/20 flex items-center gap-2"
+              >
+                <Download className="w-4 h-4" />
+                <span>تصدير ملف الإعدادات config.ts</span>
+              </button>
+            </div>
+          </form>
         )}
       </main>
 
@@ -1012,7 +2140,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     />
                   </div>
 
-                  <div className="flex items-end gap-6 pb-2">
+                  <div className="flex flex-wrap items-center gap-5 pb-2">
                     <label className="inline-flex items-center gap-2 text-xs text-white/80 cursor-pointer">
                       <input
                         type="checkbox"
@@ -1035,7 +2163,113 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       />
                       <span>وصول حديث</span>
                     </label>
+                    <label className="inline-flex items-center gap-2 text-xs text-amber-300 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={formState.wholesaleOnly}
+                        onChange={(e) =>
+                          setFormState((s) => ({ ...s, wholesaleOnly: e.target.checked }))
+                        }
+                        className="accent-[#c9a86a] w-4 h-4 rounded"
+                      />
+                      <span>بيع بالباقات فقط (50 / 100)</span>
+                    </label>
+                    <label className="inline-flex items-center gap-2 text-xs text-rose-300 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={formState.hidden}
+                        onChange={(e) =>
+                          setFormState((s) => ({ ...s, hidden: e.target.checked }))
+                        }
+                        className="accent-rose-500 w-4 h-4 rounded"
+                      />
+                      <span>إخفاء المنتج عن واجهة العملاء</span>
+                    </label>
                   </div>
+
+                  {formState.wholesaleOnly && (
+                    <div className="md:col-span-2 bg-[#0e1017] border border-amber-500/25 rounded-xl p-4 space-y-3">
+                      <div className="text-xs font-bold text-amber-300">
+                        أسعار باقات الجملة (50 حبة و 100 حبة):
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div>
+                          <label className="text-[11px] text-white/60 block mb-1">اسم باقة 50</label>
+                          <input
+                            type="text"
+                            value={formState.pack50Label}
+                            onChange={(e) =>
+                              setFormState((s) => ({ ...s, pack50Label: e.target.value }))
+                            }
+                            className="w-full bg-[#141720] border border-white/10 rounded-lg px-2.5 py-2 text-xs text-white"
+                          />
+                        </div>
+                        <div>
+                          <label className="text-[11px] text-white/60 block mb-1">سعر باقة 50 (ر.س)</label>
+                          <input
+                            type="number"
+                            step="0.01"
+                            dir="ltr"
+                            value={formState.pack50Price}
+                            onChange={(e) =>
+                              setFormState((s) => ({ ...s, pack50Price: e.target.value }))
+                            }
+                            className="w-full bg-[#141720] border border-white/10 rounded-lg px-2.5 py-2 text-xs text-white font-mono"
+                          />
+                        </div>
+                        <div>
+                          <label className="text-[11px] text-white/60 block mb-1">السعر السابق لـ 50 (اختياري)</label>
+                          <input
+                            type="number"
+                            step="0.01"
+                            dir="ltr"
+                            value={formState.pack50Old}
+                            onChange={(e) =>
+                              setFormState((s) => ({ ...s, pack50Old: e.target.value }))
+                            }
+                            className="w-full bg-[#141720] border border-white/10 rounded-lg px-2.5 py-2 text-xs text-white font-mono"
+                          />
+                        </div>
+                        <div>
+                          <label className="text-[11px] text-white/60 block mb-1">اسم باقة 100</label>
+                          <input
+                            type="text"
+                            value={formState.pack100Label}
+                            onChange={(e) =>
+                              setFormState((s) => ({ ...s, pack100Label: e.target.value }))
+                            }
+                            className="w-full bg-[#141720] border border-white/10 rounded-lg px-2.5 py-2 text-xs text-white"
+                          />
+                        </div>
+                        <div>
+                          <label className="text-[11px] text-white/60 block mb-1">سعر باقة 100 (ر.س)</label>
+                          <input
+                            type="number"
+                            step="0.01"
+                            dir="ltr"
+                            value={formState.pack100Price}
+                            onChange={(e) =>
+                              setFormState((s) => ({ ...s, pack100Price: e.target.value }))
+                            }
+                            className="w-full bg-[#141720] border border-white/10 rounded-lg px-2.5 py-2 text-xs text-white font-mono"
+                          />
+                        </div>
+                        <div>
+                          <label className="text-[11px] text-white/60 block mb-1">السعر السابق لـ 100 (اختياري)</label>
+                          <input
+                            type="number"
+                            step="0.01"
+                            dir="ltr"
+                            value={formState.pack100Old}
+                            onChange={(e) =>
+                              setFormState((s) => ({ ...s, pack100Old: e.target.value }))
+                            }
+                            className="w-full bg-[#141720] border border-white/10 rounded-lg px-2.5 py-2 text-xs text-white font-mono"
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  )}
 
                   <div className="md:col-span-2 space-y-1.5">
                     <label className="text-xs font-medium text-white/80 block">
@@ -1537,6 +2771,119 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               <button
                 type="button"
                 onClick={() => setExportSuccessOpen(false)}
+                className="px-5 py-2 bg-[#c9a86a] hover:bg-[#d8b87d] text-black text-xs font-bold rounded-lg"
+              >
+                تم، إغلاق
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ==================== 7. RESET SETTINGS CONFIRMATION MODAL ==================== */}
+      {resetSettingsConfirmOpen && (
+        <div
+          className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4"
+          onClick={() => setResetSettingsConfirmOpen(false)}
+        >
+          <div
+            className="w-full max-w-md bg-[#12151c] border border-amber-500/30 rounded-2xl p-6 space-y-4 text-start shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center gap-3 text-amber-400">
+              <RotateCcw className="w-6 h-6 shrink-0" />
+              <h3 className="text-base font-bold text-white">
+                استعادة النصوص وتفاصيل الشحن الافتراضية؟
+              </h3>
+            </div>
+            <p className="text-xs text-white/70 leading-relaxed">
+              سيتم مسح تعديلات النصوص وتفاصيل الشحن المحفوظة في المتصفح والعودة للقيم الافتراضية في ملف config.ts.
+            </p>
+            <div className="flex items-center justify-end gap-2.5 pt-2">
+              <button
+                type="button"
+                onClick={() => setResetSettingsConfirmOpen(false)}
+                className="px-4 py-2 bg-white/5 hover:bg-white/10 text-white/80 text-xs font-bold rounded-lg border border-white/10"
+              >
+                إلغاء
+              </button>
+              <button
+                type="button"
+                onClick={handleConfirmResetSettings}
+                className="px-4 py-2 bg-amber-500 hover:bg-amber-400 text-black text-xs font-bold rounded-lg"
+              >
+                نعم، استعادة النصوص
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ==================== 8. EXPORT CONFIG.TS SUCCESS MODAL ==================== */}
+      {configExportOpen && (
+        <div
+          className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4"
+          onClick={() => setConfigExportOpen(false)}
+        >
+          <div
+            className="w-full max-w-lg bg-[#12151c] border border-emerald-500/30 rounded-2xl p-6 space-y-4 text-start shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-emerald-500/15 text-emerald-400 flex items-center justify-center">
+                  <FileCode2 className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="text-base font-bold text-white">
+                    تم تنزيل ملف الإعدادات والنصوص المحدّث
+                  </h3>
+                  <span className="text-xs font-mono text-emerald-400">config.ts</span>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setConfigExportOpen(false)}
+                className="p-1.5 rounded-full bg-white/5 hover:bg-white/10 text-white/60"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="bg-[#0a0b0e] border border-white/10 rounded-xl p-4 text-xs text-white/75 space-y-2 leading-relaxed">
+              <p className="font-bold text-[#c9a86a]">خطوة تثبيت النصوص وتفاصيل الشحن نهائياً لجميع العملاء:</p>
+              <p>1. افتح مستودع المتجر على <span className="font-mono text-white">GitHub</span>.</p>
+              <p>
+                2. ارفع الملف المنزّل <span className="font-mono text-emerald-300">config.ts</span> واستبدله في المسار:
+                <code className="block mt-1 px-2.5 py-1.5 rounded bg-white/5 text-[#e9d5ab] font-mono" dir="ltr">
+                  src/data/config.ts
+                </code>
+              </p>
+              <p>3. اعتمد التحديث (Commit) ليظهر مباشرة لكافة زوار المتجر.</p>
+            </div>
+
+            <div className="flex items-center justify-between gap-3 pt-2">
+              <button
+                type="button"
+                onClick={handleCopyConfig}
+                className="px-4 py-2 bg-white/5 hover:bg-white/10 text-white text-xs font-bold rounded-lg border border-white/10 inline-flex items-center gap-1.5"
+              >
+                {copiedConfig ? (
+                  <>
+                    <Check className="w-3.5 h-3.5 text-emerald-400" />
+                    <span className="text-emerald-300">تم نسخ محتوى config.ts</span>
+                  </>
+                ) : (
+                  <>
+                    <Copy className="w-3.5 h-3.5" />
+                    <span>نسخ كود config.ts للحافظة</span>
+                  </>
+                )}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setConfigExportOpen(false)}
                 className="px-5 py-2 bg-[#c9a86a] hover:bg-[#d8b87d] text-black text-xs font-bold rounded-lg"
               >
                 تم، إغلاق

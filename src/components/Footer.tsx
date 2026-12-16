@@ -10,17 +10,19 @@ import {
   Sparkles,
   Lock
 } from 'lucide-react';
-import { ViewMode } from '../types';
+import { ViewMode, StoreSettings } from '../types';
 import { STORE_CONFIG } from '../data/config';
 
 interface FooterProps {
   onNavigate: (view: ViewMode) => void;
   onOpenAdmin?: () => void;
   lang: 'ar' | 'en';
+  settings?: StoreSettings;
 }
 
-export const Footer: React.FC<FooterProps> = ({ onNavigate, onOpenAdmin, lang }) => {
+export const Footer: React.FC<FooterProps> = ({ onNavigate, onOpenAdmin, lang, settings }) => {
   const isAr = lang === 'ar';
+  const cfg = settings || STORE_CONFIG;
 
   return (
     <footer className="bg-[#08090c] border-t border-white/10 text-white/70 text-xs text-start">
@@ -39,24 +41,26 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate, onOpenAdmin, lang })
               </div>
               <div>
                 <span className="text-xl font-bold font-serif text-white block">
-                  {isAr ? STORE_CONFIG.nameAr : STORE_CONFIG.nameEn}
+                  {isAr ? cfg.nameAr : cfg.nameEn}
                 </span>
                 <span className="text-[10px] text-[#c9a86a] tracking-wider uppercase block -mt-0.5 font-medium">
-                  {isAr ? STORE_CONFIG.taglineAr : STORE_CONFIG.taglineEn}
+                  {isAr ? cfg.taglineAr : cfg.taglineEn}
                 </span>
               </div>
             </div>
 
             <p className="text-white/60 leading-relaxed text-xs">
               {isAr
-                ? 'علامة سعودية متخصصة في ابتكار وتوريد الثريات الكريستالية الراقية، النجف الحديث، والإنارة المعمارية المضادة للتوهج، لنصنع في كل مجلس وغرفة لمسة من الفخامة والسكينة.'
+                ? cfg.footerBioAr
                 : 'A distinguished Saudi brand specializing in high-end crystal chandeliers, contemporary pendants, and glare-free architectural luminaires engineered for luxurious living.'}
             </p>
 
-            <div className="flex items-center gap-2 pt-1 text-[11px] text-white/50">
-              <CheckCircle2 className="w-3.5 h-3.5 text-[#c9a86a]" />
-              <span>{isAr ? 'موثق بالمركز السعودي للأعمال ومعروف' : 'Verified by Saudi Business Center'}</span>
-            </div>
+            {cfg.footerVerifiedTextAr && (
+              <div className="flex items-center gap-2 pt-1 text-[11px] text-white/50">
+                <CheckCircle2 className="w-3.5 h-3.5 text-[#c9a86a]" />
+                <span>{isAr ? cfg.footerVerifiedTextAr : 'Verified by Saudi Business Center'}</span>
+              </div>
+            )}
           </div>
 
           {/* Quick Nav (2 cols) */}
@@ -106,22 +110,15 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate, onOpenAdmin, lang })
               {isAr ? 'الضمان والخدمات' : 'Guarantees & Support'}
             </h4>
             <ul className="space-y-2 text-white/60">
-              <li className="flex items-center gap-2">
-                <ShieldCheck className="w-3.5 h-3.5 text-[#c9a86a] shrink-0" />
-                <span>{isAr ? 'ضمان سنتين من الوكيل المعتمد' : '2-Year Authorized Dealer Warranty'}</span>
-              </li>
-              <li className="flex items-center gap-2">
-                <Truck className="w-3.5 h-3.5 text-[#c9a86a] shrink-0" />
-                <span>{isAr ? 'شحن سريع ومحمي ضد الكسر' : 'Shockproof Fast Delivery'}</span>
-              </li>
-              <li className="flex items-center gap-2">
-                <Award className="w-3.5 h-3.5 text-[#c9a86a] shrink-0" />
-                <span>{isAr ? 'مطابقة للمواصفات السعودية SASO' : 'Certified by SASO Standards'}</span>
-              </li>
-              <li className="flex items-center gap-2">
-                <Sparkles className="w-3.5 h-3.5 text-[#c9a86a] shrink-0" />
-                <span>{isAr ? 'استرجاع واستبدال مرن 14 يوماً' : '14-Day Easy Returns'}</span>
-              </li>
+              {cfg.footerGuarantees.map((item, idx) => {
+                const IconComp = idx === 0 ? ShieldCheck : idx === 1 ? Truck : idx === 2 ? Award : Sparkles;
+                return (
+                  <li key={idx} className="flex items-center gap-2">
+                    <IconComp className="w-3.5 h-3.5 text-[#c9a86a] shrink-0" />
+                    <span>{item}</span>
+                  </li>
+                );
+              })}
             </ul>
           </div>
 
@@ -132,32 +129,34 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate, onOpenAdmin, lang })
             </h4>
             <div className="space-y-2.5 text-white/60">
               <a
-                href={STORE_CONFIG.whatsappLink}
+                href={cfg.whatsappLink}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="flex items-center gap-2 hover:text-[#c9a86a] transition-colors"
               >
                 <PhoneCall className="w-3.5 h-3.5 text-[#c9a86a]" />
-                <span dir="ltr" className="font-mono">{STORE_CONFIG.whatsappDisplay}</span>
+                <span dir="ltr" className="font-mono">{cfg.whatsappDisplay}</span>
               </a>
               <a 
-                href={`mailto:${STORE_CONFIG.email}`}
+                href={`mailto:${cfg.email}`}
                 className="flex items-center gap-2 hover:text-[#c9a86a] transition-colors"
               >
                 <Mail className="w-3.5 h-3.5 text-[#c9a86a]" />
-                <span dir="ltr" className="font-mono">{STORE_CONFIG.email}</span>
+                <span dir="ltr" className="font-mono">{cfg.email}</span>
               </a>
-              <a 
-                href={`mailto:${STORE_CONFIG.secondaryEmail}`}
-                className="flex items-center gap-2 hover:text-[#c9a86a] transition-colors"
-              >
-                <Mail className="w-3.5 h-3.5 text-[#c9a86a]" />
-                <span dir="ltr" className="font-mono">{STORE_CONFIG.secondaryEmail}</span>
-              </a>
+              {cfg.secondaryEmail && (
+                <a 
+                  href={`mailto:${cfg.secondaryEmail}`}
+                  className="flex items-center gap-2 hover:text-[#c9a86a] transition-colors"
+                >
+                  <Mail className="w-3.5 h-3.5 text-[#c9a86a]" />
+                  <span dir="ltr" className="font-mono">{cfg.secondaryEmail}</span>
+                </a>
+              )}
               <div className="flex items-start gap-2">
                 <MapPin className="w-3.5 h-3.5 text-[#c9a86a] shrink-0 mt-0.5" />
                 <span>
-                  {isAr ? STORE_CONFIG.locationAr : STORE_CONFIG.locationEn}
+                  {isAr ? cfg.locationAr : cfg.locationEn}
                 </span>
               </div>
             </div>
@@ -169,11 +168,11 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate, onOpenAdmin, lang })
           <div className="space-y-1 text-center sm:text-start">
             <p>
               {isAr
-                ? 'سجل تجاري: 1010784920 · الرقم الضريبي المعتمد (VAT): 310849201900003'
-                : 'Commercial Registration: 1010784920 · VAT Number: 310849201900003'}
+                ? `سجل تجاري: ${cfg.cr} · الرقم الضريبي المعتمد (VAT): ${cfg.vat}`
+                : `Commercial Registration: ${cfg.cr} · VAT Number: ${cfg.vat}`}
             </p>
             <div className="flex items-center justify-center sm:justify-start gap-2">
-              <p>© 2026 {isAr ? 'متجر نور سكون للإنارة الفاخرة. كافة الحقوق محفوظة.' : 'Noor Sukoon Luxury Lighting. All rights reserved.'}</p>
+              <p>© 2026 {isAr ? cfg.footerCopyrightAr : 'Noor Sukoon Luxury Lighting. All rights reserved.'}</p>
               {onOpenAdmin && (
                 <button
                   type="button"

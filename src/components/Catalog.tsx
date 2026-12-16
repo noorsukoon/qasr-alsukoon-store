@@ -9,8 +9,9 @@ import {
   RotateCcw,
   Check
 } from 'lucide-react';
-import { Product, FilterState } from '../types';
+import { Product, FilterState, StoreSettings } from '../types';
 import { CATEGORIES } from '../data/products';
+import { STORE_CONFIG } from '../data/config';
 
 interface CatalogProps {
   products: Product[];
@@ -21,6 +22,7 @@ interface CatalogProps {
   onToggleWishlist: (product: Product) => void;
   isWishlisted: (id: string) => boolean;
   lang: 'ar' | 'en';
+  settings?: StoreSettings;
 }
 
 const COLORS = [
@@ -40,8 +42,10 @@ export const Catalog: React.FC<CatalogProps> = ({
   onToggleWishlist,
   isWishlisted,
   lang,
+  settings,
 }) => {
   const isAr = lang === 'ar';
+  const cfg = settings || STORE_CONFIG;
 
   const activeCategory = CATEGORIES.some((c) => c.id === filterState.category)
     ? filterState.category
@@ -386,7 +390,10 @@ export const Catalog: React.FC<CatalogProps> = ({
                       <div>
                         <div className="flex items-baseline gap-2">
                           <span className="text-lg font-bold font-mono text-[#c9a86a] tabular-nums">
-                            {product.price} {isAr ? 'ر.س' : 'SAR'}
+                            {product.packOptions && product.packOptions.length > 0
+                              ? product.packOptions[0].price
+                              : product.price}{' '}
+                            {isAr ? 'ر.س' : 'SAR'}
                           </span>
                           {product.old > product.price && (
                             <span className="text-xs font-mono text-white/40 line-through tabular-nums">
@@ -395,7 +402,13 @@ export const Catalog: React.FC<CatalogProps> = ({
                           )}
                         </div>
                         <span className="text-[10px] text-white/40 block">
-                          {isAr ? 'شامل ضريبة القيمة المضافة' : 'VAT inclusive'}
+                          {product.packOptions && product.packOptions.length > 0
+                            ? isAr
+                              ? `سعر ${product.packOptions[0].labelAr} · شامل الضريبة`
+                              : `${product.packOptions[0].labelEn} · VAT incl.`
+                            : isAr
+                            ? cfg.vatLabelAr
+                            : 'VAT inclusive'}
                         </span>
                       </div>
 
@@ -408,15 +421,27 @@ export const Catalog: React.FC<CatalogProps> = ({
                           {isAr ? 'التفاصيل' : 'Details'}
                         </button>
 
-                        <button
-                          type="button"
-                          onClick={() => onAddToCart(product)}
-                          className="px-3.5 py-2 bg-[#c9a86a] hover:bg-[#d8b87d] text-black text-xs font-bold rounded-lg transition-all active:scale-95 flex items-center gap-1.5 shadow shadow-[#c9a86a]/15 whitespace-nowrap"
-                          title={isAr ? 'أضف للسلة' : 'Add to cart'}
-                        >
-                          <ShoppingBag className="w-3.5 h-3.5" />
-                          <span>{isAr ? 'أضف' : 'Add'}</span>
-                        </button>
+                        {product.packOptions && product.packOptions.length > 0 ? (
+                          <button
+                            type="button"
+                            onClick={() => onSelectProduct(product)}
+                            className="px-3 py-2 bg-[#c9a86a] hover:bg-[#d8b87d] text-black text-xs font-bold rounded-lg transition-all active:scale-95 flex items-center gap-1.5 shadow shadow-[#c9a86a]/15 whitespace-nowrap"
+                            title={isAr ? 'اختر الباقة (50 أو 100)' : 'Select pack (50 or 100)'}
+                          >
+                            <ShoppingBag className="w-3.5 h-3.5" />
+                            <span>{isAr ? 'اختر 50 / 100' : '50 / 100'}</span>
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => onAddToCart(product)}
+                            className="px-3.5 py-2 bg-[#c9a86a] hover:bg-[#d8b87d] text-black text-xs font-bold rounded-lg transition-all active:scale-95 flex items-center gap-1.5 shadow shadow-[#c9a86a]/15 whitespace-nowrap"
+                            title={isAr ? 'أضف للسلة' : 'Add to cart'}
+                          >
+                            <ShoppingBag className="w-3.5 h-3.5" />
+                            <span>{isAr ? 'أضف' : 'Add'}</span>
+                          </button>
+                        )}
                       </div>
                     </div>
                   </div>
